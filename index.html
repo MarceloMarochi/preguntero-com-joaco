@@ -1,0 +1,2347 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PREGUNTERO COM - PARCIAL 3 - </title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#0f1720;
+      --card:#0b1220;
+      --muted:#98a0ad;
+      --accent:#7dd3c6;
+      --border:rgba(255,255,255,0.06);
+    }
+    *{box-sizing:border-box}
+    body{background:linear-gradient(180deg,#06121a 0%,var(--bg) 100%);color:#e6eef6;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,'Helvetica Neue',Arial;min-height:100vh;margin:0;padding:0}
+    .container-quiz{max-width:1400px;margin:0 auto;padding:12px;width:100%}
+    .card-quiz{background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01));border:1px solid var(--border);border-radius:12px;padding:14px;min-height:calc(100vh - 24px)}
+    .sidebar{min-width:120px}
+
+    /* ÍNDICE: grid responsive para muchas preguntas */
+    #indexList {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+      grid-auto-rows: 44px;
+      gap: 6px;
+      max-height: 320px;
+      overflow-y: auto;
+      padding: 6px;
+      align-items: center;
+      justify-items: center;
+    }
+    #indexList::-webkit-scrollbar{width:8px}
+    #indexList::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.04);border-radius:6px}
+
+    .q-index-btn{
+      width:100%;
+      height:100%;
+      border-radius:6px;
+      padding:0;
+      border:1px solid var(--border);
+      background:transparent;
+      color:var(--muted);
+      font-size:0.78rem;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+      touch-action: manipulation;
+    }
+    .q-index-btn.active{box-shadow:0 6px 18px rgba(0,0,0,0.6);background:rgba(125,211,198,0.06);color:var(--accent);border-color:rgba(125,211,198,0.16)}
+    .q-index-btn.correct{background:rgba(34,197,94,0.08);color:#86efac;border-color:rgba(34,197,94,0.14)}
+    .q-index-btn.incorrect{background:rgba(239,68,68,0.06);color:#fca5a5;border-color:rgba(239,68,68,0.14)}
+
+    .question-title{font-weight:700;font-size:1.06rem}
+    .q-meta{color:var(--muted);font-size:.85rem}
+
+    .option{display:flex;align-items:center;gap:12px;padding:12px;border-radius:10px;border:1px solid var(--border);cursor:pointer;background:transparent;transition:all 0.3s ease}
+    .option input{margin:0}
+    .option:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(2,6,23,0.6)}
+    .option.correct{
+      border-color:rgba(34,197,94,0.6) !important;
+      background:linear-gradient(90deg,rgba(34,197,94,0.25),rgba(34,197,94,0.15)) !important;
+      color:#86efac;
+      box-shadow:0 4px 12px rgba(34,197,94,0.3);
+    }
+    .option.incorrect{
+      border-color:rgba(239,68,68,0.6) !important;
+      background:linear-gradient(90deg,rgba(239,68,68,0.25),rgba(239,68,68,0.15)) !important;
+      color:#fca5a5;
+      box-shadow:0 4px 12px rgba(239,68,68,0.3);
+    }
+    .option .label-text{font-weight:600}
+
+    /* Imagen: mantener proporción y no recortar */
+    .question-image{
+      width:100%;
+      height:auto;
+      max-height:420px;
+      object-fit:contain;
+      border-radius:10px;
+      border:1px solid var(--border);
+      margin-top:12px;
+      background:rgba(0,0,0,0.12);
+      display:block;
+    }
+
+    /* En móvil limitar la altura para no ocupar pantalla completa */
+    @media (max-width:767px){
+      .question-image{ max-height:50vh; }
+      .mobile-index-toggle{display:inline-flex !important}
+      .mobile-summary-toggle{display:inline-flex !important}
+      .sidebar{display:none} /* seguimos ocultando la sidebar real en móvil */
+      .controls{flex-direction:column !important;gap:12px;align-items:stretch !important}
+      .controls .btn{min-width:unset;width:100%}
+      .controls > div:first-child{display:flex;gap:8px;width:100%}
+      .controls > div:first-child .btn{flex:1}
+      .controls .q-meta{text-align:center;order:-1}
+    }
+    @media (max-width:480px){
+      .controls .btn{font-size:0.85rem;padding:0.5rem 0.75rem}
+      .card-quiz{padding:10px}
+      .container-quiz{padding:8px}
+    }
+    .mobile-index-toggle{
+      position:fixed;
+      bottom:75px;
+      right:10px;
+      z-index:1100;
+      display:none;
+      padding:6px 10px;
+      border-radius:18px;
+      font-size:0.75rem;
+      box-shadow:0 4px 12px rgba(0,0,0,0.6);
+      background:var(--card);
+      border:1px solid var(--border);
+      color:var(--muted);
+      cursor:pointer;
+      white-space:nowrap;
+      max-width:calc(100vw - 20px);
+    }
+    .mobile-summary-toggle{
+      position:fixed;
+      bottom:15px;
+      right:10px;
+      z-index:1100;
+      display:none;
+      padding:6px 10px;
+      border-radius:18px;
+      font-size:0.75rem;
+      box-shadow:0 4px 12px rgba(0,0,0,0.6);
+      background:var(--card);
+      border:1px solid var(--border);
+      color:var(--muted);
+      cursor:pointer;
+      white-space:nowrap;
+      max-width:calc(100vw - 20px);
+    }
+
+    .index-overlay{
+      position:fixed;
+      inset:0;
+      background:linear-gradient(180deg, rgba(0,0,0,0.6), rgba(0,0,0,0.65));
+      display:none;
+      z-index:1200;
+      padding:18px;
+    }
+    .index-overlay.open{display:block}
+    .index-panel{
+      max-width:720px;
+      margin:40px auto;
+      background:var(--card);
+      border:1px solid var(--border);
+      padding:12px;
+      border-radius:12px;
+      max-height:80vh;
+      overflow:auto;
+    }
+
+    .controls .btn{min-width:110px}
+    .status-line{color:var(--muted);font-size:.88rem}
+
+    /* Modal de resumen final */
+    .summary-modal{
+      position:fixed;
+      inset:0;
+      background:rgba(0,0,0,0.85);
+      display:none;
+      z-index:2000;
+      align-items:center;
+      justify-content:center;
+      padding:20px;
+      backdrop-filter:blur(8px);
+    }
+    .summary-modal.show{display:flex}
+    .summary-content{
+      background:var(--card);
+      border:2px solid var(--border);
+      border-radius:16px;
+      padding:32px;
+      max-width:500px;
+      width:100%;
+      box-shadow:0 20px 60px rgba(0,0,0,0.8);
+      animation:slideIn 0.3s ease-out;
+    }
+    @keyframes slideIn{
+      from{transform:translateY(-30px);opacity:0}
+      to{transform:translateY(0);opacity:1}
+    }
+    .summary-title{
+      font-size:1.8rem;
+      font-weight:700;
+      text-align:center;
+      margin-bottom:24px;
+      color:var(--accent);
+    }
+    .summary-score{
+      font-size:3.5rem;
+      font-weight:700;
+      text-align:center;
+      margin:20px 0;
+    }
+    .summary-score.excellent{color:#22c55e}
+    .summary-score.good{color:#7dd3c6}
+    .summary-score.fair{color:#fbbf24}
+    .summary-score.poor{color:#ef4444}
+    .summary-stats{
+      display:grid;
+      gap:12px;
+      margin:24px 0;
+    }
+    .stat-row{
+      display:flex;
+      justify-content:space-between;
+      padding:12px;
+      background:rgba(255,255,255,0.03);
+      border-radius:8px;
+      border:1px solid var(--border);
+    }
+    .stat-label{color:var(--muted);font-size:0.95rem}
+    .stat-value{font-weight:700;font-size:1.1rem}
+    .stat-value.green{color:#86efac}
+    .stat-value.red{color:#fca5a5}
+    .stat-value.gray{color:var(--muted)}
+    .summary-actions{
+      display:grid;
+      gap:10px;
+      margin-top:24px;
+    }
+    .summary-actions .btn{width:100%;padding:12px}
+  </style>
+</head>
+<body>
+  <div class="container-quiz px-3">
+    <div class="card-quiz">
+      <div class="row g-3 align-items-start">
+        <div class="col-12 col-md-3 sidebar">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+              <h6 class="mb-0">Índice</h6>
+              <div class="q-meta">Haz clic para saltar</div>
+            </div>
+            <div class="q-meta" id="progressText">0 / 0</div>
+          </div>
+          <div id="indexList"></div>
+          <hr style="border-color:var(--border)">
+          <div class="status-line mb-2">Puntaje: <strong id="score">0</strong> / <span id="total"></span></div>
+          <button class="btn btn-sm btn-outline-light w-100" id="showSummaryBtn">📊 Ver Resumen</button>
+        </div>
+
+        <div class="col-12 col-md-9">
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <div>
+              <div class="d-flex align-items-center gap-2">
+                <div class="question-title" id="qTitle">Título de la pregunta</div>
+              </div>
+              <div class="q-meta" id="qType">Tipo</div>
+            </div>
+            <div class="text-end">
+              <div class="q-meta">Estado</div>
+              <div id="qState" class="q-meta">Sin responder</div>
+            </div>
+          </div>
+
+          <div id="qArea"></div>
+
+          <div class="d-flex justify-content-between align-items-center mt-3 controls">
+            <div>
+              <button id="prevBtn" class="btn btn-outline-light me-2">Anterior</button>
+              <button id="checkBtn" class="btn btn-primary">Comprobar</button>
+              <button id="nextBtn" class="btn btn-outline-light ms-2">Siguiente</button>
+            </div>
+            <div class="q-meta">Enter → Comprobar</div>
+          </div>
+        </div>
+        <button class="btn btn-sm btn-outline-light mobile-index-toggle" id="openIndexBtn" aria-controls="indexList" aria-expanded="false">☰ Índice</button>
+        <button class="btn btn-sm btn-outline-light mobile-summary-toggle" id="mobileSummaryBtn">📊 Resumen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Overlay móvil para índice -->
+  <div class="index-overlay" id="indexOverlay" aria-hidden="true">
+    <div class="index-panel" role="dialog" aria-modal="true" aria-label="Índice de preguntas">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <strong>Índice</strong>
+        <div>
+          <button class="btn btn-sm btn-outline-light me-2" id="closeIndexBtn">Cerrar</button>
+        </div>
+      </div>
+      <div id="indexListOverlay"></div>
+    </div>
+  </div>
+
+  <!-- Modal de resumen final -->
+  <div class="summary-modal" id="summaryModal">
+    <div class="summary-content">
+      <div class="summary-title">🎉 Quiz Completado</div>
+      <div class="summary-score" id="summaryScore">0%</div>
+      <div class="summary-stats">
+        <div class="stat-row">
+          <span class="stat-label">✅ Correctas</span>
+          <span class="stat-value green" id="statCorrect">0</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">❌ Incorrectas</span>
+          <span class="stat-value red" id="statIncorrect">0</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">⚪ Sin responder</span>
+          <span class="stat-value gray" id="statUnanswered">0</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">📊 Total de preguntas</span>
+          <span class="stat-value" id="statTotal">0</span>
+        </div>
+      </div>
+      <div class="summary-actions">
+        <button class="btn btn-primary" id="restartQuiz">🔄 Reiniciar Quiz</button>
+        <button class="btn btn-outline-light" id="reviewIncorrect">📝 Repasar Incorrectas</button>
+        <button class="btn btn-outline-light" id="closeSummary">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const quizData = {
+      "title": "Banco de  preguntas (formato JSON)",
+        "questions": [
+        {
+        "id": 1,
+        "type": "single",
+        "question": "¿Que capa del modelo OSI se encarga de encapsular direcciones lógicas?",
+        "options": [
+            {"id":"a","text":"Física","correct":false},
+            {"id":"b","text":"Enlace","correct":false},
+            {"id":"c","text":"Red","correct":true},
+            {"id":"d","text":"Transporte","correct":false}
+        ]
+        },
+        {
+        "id": 2,
+        "type": "single",
+        "question": "¿Cuales son las 2 técnicas usadas en conmutación de paquetes?",
+        "options": [
+            {"id":"a","text":"Paquetes y datagramas","correct":false},
+            {"id":"b","text":"Circuitos virtuales y paquetes","correct":false},
+            {"id":"c","text":"datagramas y circuitos virtuales","correct":true},
+            {"id":"d","text":"datagramas y conmutación de circuitos","correct":false},
+            {"id":"e","text":"Otro","correct":false}
+        ]
+        },
+        {
+        "id": 3,
+        "type": "single",
+        "question": "La distancia de Hamming sirve para:",
+        "options": [
+            {"id":"a","text":"a. Medir la capacidad de error de un código de canal con respecto a otro.","correct":false},
+            {"id":"b","text":"b. Medir la fortaleza de un código de canal con respecto a otro.","correct":false},
+            {"id":"c","text":"c. Medir la fortaleza de un código de línea con respecto a otro.","correct":false},
+            {"id":"d","text":"d. Medir la distancia de un código de línea con respecto a otro.","correct":false},
+            {"id":"e","text":"e. Medir la distancia de un código de canal con respecto a otro.","correct":true},
+            {"id":"f","text":"f. Medir la capacidad de error de un código de línea con respecto a otro.","correct":false}
+        ]
+        },
+        {
+        "id": 4,
+        "type": "single",
+        "question": "Característica de Conmutación por Circuitos:",
+        "options": [
+            {"id":"a","text":"Los enlaces que utilizan conmutación por circuitos presentan retraso en el inicio de la comunicación (se establece el circuito)","correct":true},
+            {"id":"b","text":"Una vez establecida la ruta de comunicación, el circuito cambia, por lo que es posible reajustar la ruta de comunicación","correct":false},
+            {"id":"c","text":"La transmisión no se realiza en tiempo real, por lo cual no es adecuado para comunicación de voz y video","correct":false}
+        ]
+        },
+        {
+        "id": 5,
+        "type": "single",
+        "question": "Característica de Conmutación por Circuitos:",
+        "options": [
+            {"id":"a","text":"Los enlaces que utilizan conmutación por circuitos no presentan retraso en el inicio de la comunicación (se establece el circuito)","correct":false},
+            {"id":"b","text":"Una vez establecida la ruta de comunicación, el circuito cambia, por lo que es posible reajustar la ruta de comunicación","correct":false},
+            {"id":"c","text":"La transmisión no se realiza en tiempo real, por lo cual no es adecuado para comunicación de voz y video","correct":false},
+            {"id":"d","text":"La ruta es fija, una vez establecido el circuito no hay pérdidas de tiempo calculando y tomando decisiones de encaminamiento en los nodos","correct":true}
+        ]
+        },
+        {
+        "id": 6,
+        "type": "single",
+        "question": "Característica de Conmutación por Circuitos:",
+        "options": [
+            {"id":"a","text":"Los enlaces que utilizan conmutación por circuitos no presentan retraso en el inicio de la comunicación (se establece el circuito)","correct":false},
+            {"id":"b","text":"Una vez establecida la ruta de comunicación, el circuito cambia, por lo que es posible reajustar la ruta de comunicación","correct":false},
+            {"id":"c","text":"La transmisión se realiza en tiempo real, por lo cual es adecuado para comunicación de voz y video","correct":true}
+        ]
+        },
+        {
+        "id": 7,
+        "type": "multiple",
+        "question": "El DSLAM:",
+        "options": [
+            {"id":"a","text":"A) Utiliza FDM para administrar los canales DMT","correct":false},
+            {"id":"b","text":"B) Utiliza TDMA para acceder a los ATU-C","correct":true},
+            {"id":"c","text":"C) Utiliza FDM para acceder a los ATU-R","correct":false},
+            {"id":"d","text":"D) Utiliza OFDM para acceder a los ATU-R","correct":true}
+        ]
+        },
+        {
+        "id": 8,
+        "type": "single",
+        "question": "¿Cómo se calcula el ACR (Attenuation-to-crosstalk) expresado en dB?",
+        "options": [
+            {"id":"a","text":"ACR (dB) = NEXT (dB) + Atenuación (dB) / 2","correct":false},
+            {"id":"b","text":"ACR (dB) = NEXT (dB) - Atenuación (dB)","correct":true},
+            {"id":"c","text":"ACR (dB) = Atenuación (dB) + Diafonía (NEXT)","correct":false},
+            {"id":"d","text":"ACR (dB) = NEXT (dB) - Atenuación (dB) - 10 dB","correct":false}
+        ]
+        },
+        {
+        "id": 9,
+        "type": "single",
+        "question": "Los protocolos que no se ajustan al esquema de niveles OSI, son:",
+        "options": [
+            {"id":"a","text":"a. Protocolos no orientados a la conexión.","correct":false},
+            {"id":"b","text":"b. Protocolos orientados al caracter.","correct":false},
+            {"id":"c","text":"c. Protocolos orientados a la conexión.","correct":false},
+            {"id":"d","text":"d. Protocolos estructurados.","correct":false},
+            {"id":"e","text":"e. Protocolos orientados al bit.","correct":false},
+            {"id":"f","text":"f. Protocolos no estructurados.","correct":true}
+        ]
+        },
+        {
+        "id": 10,
+        "type": "single",
+        "question": "El DSLAM:",
+        "options": [
+            {"id":"a","text":"A) Se utiliza en redes HFC.","correct":false},
+            {"id":"b","text":"B) Se utiliza en Redes Telefónicas Conmutadas","correct":true},
+            {"id":"c","text":"C) Se utiliza en redes de acceso inalámbrico","correct":false}
+        ]
+        },
+        {
+        "id": 11,
+        "type": "single",
+        "question": "HDLC es un protocolo:",
+        "options": [
+            {"id":"a","text":"De transporte","correct":false},
+            {"id":"b","text":"De enlace","correct":true},
+            {"id":"c","text":"De aplicacion","correct":false},
+            {"id":"d","text":"De red","correct":false}
+        ]
+        },
+        {
+        "id": 12,
+        "type": "single",
+        "question": "¿Cuál de las siguientes afirmaciones es cierta respecto al modelo OSI?",
+        "options": [
+            {"id":"a","text":"La capa 5 establece, mantiene y cierra el diálogo entre dos aplicaciones. Controla la organización del dialogo y su sincronización.","correct":true},
+            {"id":"b","text":"La capa 4 proporciona enrutamiento, direccionamiento y fragmentación de paquetes. Esta capa determina rutas alternativas para evitar congestión de red","correct":false},
+            {"id":"c","text":"La capa 2 proporciona enrutamiento, direccionamiento y fragmentación de paquetes. Esta capa determina rutas alternativas para evitar congestión de red","correct":false},
+            {"id":"d","text":"La capa 3 proporciona transmisiones extremo a extremo","correct":false}
+        ]
+        },
+        {
+        "id": 13,
+        "type": "single",
+        "question": "Un usuario realiza una transmisión de datos utilizando la tecnología de acceso a internet ADSL ¿Dentro de que rango de frecuencia se realiza la transmisión?",
+        "options": [
+            {"id":"a","text":"entre [200 y 1104] KHz","correct":false},
+            {"id":"b","text":"entre [160 y 200] KHz","correct":false},
+            {"id":"c","text":"entre [200 y 1104] MHz","correct":false},
+            {"id":"d","text":"entre [26 y 160] KHz","correct":true},
+            {"id":"e","text":"entre [160 y 200] MHz","correct":false},
+            {"id":"f","text":"entre [26 y 160] MHz","correct":false}
+        ]
+        },
+        {
+        "id": 14,
+        "type": "single",
+        "question": "¿En qué capas del Modelo OSI operan las redes LAN?",
+        "options": [
+            {"id":"a","text":"(A) Capas Física y de Red","correct":false},
+            {"id":"b","text":"(B) Capas Física y de Enlace de Datos","correct":true},
+            {"id":"c","text":"(C) Capas de Red y de Enlace de Datos","correct":false},
+            {"id":"d","text":"(D) Capas de Red y de Transporte","correct":false},
+            {"id":"e","text":"(E) Capas Sesión y de Enlace de Datos","correct":false},
+            {"id":"f","text":"(F) Capas Presentación y Aplicación","correct":false}
+        ]
+        },
+        {
+        "id": 15,
+        "type": "single",
+        "question": "¿En qué capas del Modelo OSI operan un Modem Dial Up?",
+        "options": [
+            {"id":"a","text":"(A) Capas Física y de Red","correct":false},
+            {"id":"b","text":"(B) Capas Física y de Enlace de Datos","correct":false},
+            {"id":"c","text":"(C) Capas de Red y de Enlace de Datos","correct":false},
+            {"id":"d","text":"(D) Capa Física","correct":true},
+            {"id":"e","text":"(F) Ninguna correcta","correct":false}
+        ]
+        },
+        {
+        "id": 16,
+        "type": "single",
+        "question": "¿Cual es el dispositivo que permite dividir dominios de colisión?",
+        "options": [
+            {"id":"a","text":"Access Point","correct":false},
+            {"id":"b","text":"Amplificador","correct":false},
+            {"id":"c","text":"Extensor Wi-Fi","correct":false},
+            {"id":"d","text":"Hub","correct":false},
+            {"id":"e","text":"Switch","correct":true}
+        ]
+        },
+        {
+        "id": 17,
+        "type": "single",
+        "question": "El CMTS trabaja en el siguiente espectro de frecuencias para su canal descendente:",
+        "options": [
+            {"id":"a","text":"A) [de 606 MHz hasta 750 MHz]","correct":false},
+            {"id":"b","text":"B) [de 86 MHz hasta 750 MHz]","correct":false},
+            {"id":"c","text":"C) [de 750 MHz hasta 862 MHz]","correct":true},
+            {"id":"d","text":"D) [de 86 MHz hasta 606 MHz]","correct":false}
+        ]
+        },
+        {
+        "id": 18,
+        "type": "single",
+        "question": "¿Cual es la capa que se ocupa de retransmitir las tramas?",
+        "options": [
+            {"id":"a","text":"Capa de Enlace de Datos","correct":true},
+            {"id":"b","text":"Capa de Aplicacion","correct":false},
+            {"id":"c","text":"Capa de Red","correct":false},
+            {"id":"d","text":"Capa de Transporte","correct":false}
+        ]
+        },
+        {
+        "id": 19,
+        "type": "single",
+        "question": "¿Qué estándar utiliza la Tecnología de acceso a internet de última milla inalámbrica WiMax?",
+        "options": [
+            {"id":"a","text":"IEEE802.11ax","correct":false},
+            {"id":"b","text":"IEEE802.16","correct":true},
+            {"id":"c","text":"IEEE802.3","correct":false},
+            {"id":"d","text":"802.1e","correct":false},
+            {"id":"e","text":"802.2","correct":false},
+            {"id":"f","text":"4G LTE","correct":false}
+        ]
+        },
+        {
+        "id": 20,
+        "type": "single",
+        "question": "Las funciones del CMTS se encuentran sólo dentro de la capa:",
+        "options": [
+            {"id":"a","text":"Capa 1 del modelo OSI.","correct":false},
+            {"id":"b","text":"Capa 2 del modelo OSI.","correct":false},
+            {"id":"c","text":"Capa 1 y 2 del modelo OSI.","correct":true},
+            {"id":"d","text":"Capa 1, 2 y 3 del modelo OSI.","correct":false}
+        ]
+        },
+        {
+        "id": 21,
+        "type": "single",
+        "question": "Un Módem Dial Up está conectado, individualmente a la central telefónica, a través del tramo de red que se denomina última milla, por lo tanto, no es necesario establecer el enlace",
+        "options": [
+            {"id":"a","text":"Verdadero","correct":false},
+            {"id":"b","text":"Falso","correct":true}
+        ]
+        },
+        {
+        "id": 22,
+        "type": "single",
+        "question": "Calcule la máxima capacidad de un canal DMT.",
+        "options": [
+            {"id":"a","text":"a. 32 kbps","correct":false},
+            {"id":"b","text":"b. 32 Mbps","correct":false},
+            {"id":"c","text":"c. 64.68 Kbps","correct":true},
+            {"id":"d","text":"d. 64.68 Mbps","correct":false}
+        ]
+        },
+        {
+        "id": 23,
+        "type": "single",
+        "question": "En la tecnología de acceso a Internet “Cable Modem” ¿Cuál es el dispositivo responsable de filtrar el espectro de frecuencia del canal descendente en el domicilio del usuario?",
+        "options": [
+            {"id":"a","text":"El filtro de entrada en el domicilio del usuario.","correct":false},
+            {"id":"b","text":"El sintonizador del Modem del Usuario.","correct":true},
+            {"id":"c","text":"El CMTS","correct":false},
+            {"id":"d","text":"Los nodos ópticos.","correct":false}
+        ]
+        },
+        {
+        "id": 24,
+        "type": "multiple",
+        "question": "¿Cuáles son los parámetros que definen la velocidad de transmisión de los canales descendentes en las distintas tecnologías de acceso a internet de última milla? (Más de una correcta)",
+        "options": [
+            {"id":"a","text":"Relación señal ruido del canal","correct":true},
+            {"id":"b","text":"Distribución espectral de potencia de la señal recibida","correct":false},
+            {"id":"c","text":"Ancho de banda del canal","correct":true},
+            {"id":"d","text":"Niveles de modulación de la señal transmitida","correct":true}
+        ]
+        },
+        {
+        "id": 25,
+        "type": "single",
+        "question": "¿En qué capa del Modelo OSI se debe establecer los niveles de modulación de una señal?",
+        "options": [
+            {"id":"a","text":"Capas Física y de Red","correct":false},
+            {"id":"b","text":"Ninguna correcta","correct":true},
+            {"id":"c","text":"Capas Sesión y de Enlace de Datos","correct":false},
+            {"id":"d","text":"Capas Física y de Enlace de Datos","correct":false},
+            {"id":"e","text":"Capas de Red y de Transporte","correct":false},
+            {"id":"f","text":"Capas Presentación y Aplicación","correct":false}
+        ]
+        },
+        {
+        "id": 26,
+        "type": "single",
+        "question": "¿En qué capa del Modelo OSI se proporciona un acceso al medio?",
+        "options": [
+            {"id":"a","text":"Capa Física","correct":false},
+            {"id":"b","text":"Capa de Enlace","correct":true},
+            {"id":"c","text":"Capa de Presentacion","correct":false},
+            {"id":"d","text":"Capa de Transporte","correct":false},
+            {"id":"e","text":"Capa de Aplicación","correct":false}
+        ]
+        },
+        {
+        "id": 27,
+        "type": "single",
+        "question": "¿En qué capa de OSI se utiliza OFDM?",
+        "options": [
+            {"id":"a","text":"Capa 1","correct":true},
+            {"id":"b","text":"Capa 2","correct":false},
+            {"id":"c","text":"Capa 3","correct":false},
+            {"id":"d","text":"Capa 4","correct":false},
+            {"id":"e","text":"En ninguna","correct":false},
+            {"id":"f","text":"En todas","correct":false}
+        ]
+        },
+        {
+        "id": 28,
+        "type": "multiple",
+        "question": "¿Cómo se llama al proceso de movimiento de los datos origen-destino?",
+        "options": [
+            {"id":"a","text":"Transmisión horizontal","correct":false},
+            {"id":"b","text":"Transmisión vertical","correct":false},
+            {"id":"c","text":"Enrutamiento","correct":true},
+            {"id":"d","text":"Comunicación","correct":true},
+            {"id":"e","text":"Segmentación","correct":false},
+            {"id":"f","text":"Ninguno correcto","correct":false}
+        ]
+        },
+        {
+        "id": 29,
+        "type": "single",
+        "question": "¿Cuál de las capas del modelo OSI se encarga de resolver problemas por falta de fiabilidad en circuitos como consecuencia de errores en datos recibidos?",
+        "options": [
+            {"id":"a","text":"Enlace","correct":true},
+            {"id":"b","text":"Transporte","correct":false},
+            {"id":"c","text":"Aplicacion","correct":false},
+            {"id":"d","text":"Red","correct":false},
+            {"id":"e","text":"Fisica","correct":false}
+        ]
+        },
+        {
+        "id": 30,
+        "type": "single",
+        "question": "Las SDU (Service Data Unit) se encargan de:",
+        "options": [
+            {"id":"a","text":"proporcionar información de control","correct":false},
+            {"id":"b","text":"intercambiar información entre capas homólogas","correct":true},
+            {"id":"c","text":"son una forma primitiva de comunicación","correct":false},
+            {"id":"d","text":"Deben ser tratadas por capas del nivel siguiente N+1 de forma transparente.","correct":false}
+        ]
+        },
+        {
+        "id": 31,
+        "type": "single",
+        "question": "Según Modelo OSI, la comunicación siempre se establece entre capas:",
+        "options": [
+            {"id":"a","text":"Verticales y Homólogas","correct":false},
+            {"id":"b","text":"Homólogas del mismo nivel","correct":true},
+            {"id":"c","text":"Ninguna correcta","correct":false}
+        ]
+        },
+        {
+        "id": 32,
+        "type": "multiple",
+        "question": "Indique cuáles son los niveles de OSI involucrados en la última milla de la tecnología Cable Modem:",
+        "options": [
+            {"id":"a","text":"Nivel 1","correct":true},
+            {"id":"b","text":"Nivel 2","correct":true},
+            {"id":"c","text":"Nivel 3","correct":false},
+            {"id":"d","text":"Todos los niveles","correct":false}
+        ]
+        },
+        {
+        "id": 33,
+        "type": "single",
+        "question": "¿Cuál es el máximo nivel de modulación que se utiliza en DOCSIS 3.1?",
+        "options": [
+            {"id":"a","text":"64 QAM","correct":false},
+            {"id":"b","text":"256 QAM","correct":false},
+            {"id":"c","text":"512 QAM","correct":false},
+            {"id":"d","text":"16384 QAM","correct":true},
+            {"id":"e","text":"4096 QAM","correct":false},
+            {"id":"f","text":"Ninguna correcta","correct":false}
+        ]
+        },
+        {
+        "id": 34,
+        "type": "multiple",
+        "question": "¿Cuáles son los Protocolos no orientados a la conexión?",
+        "options": [
+            {"id":"a","text":"IP","correct":true},
+            {"id":"b","text":"UDP","correct":true},
+            {"id":"c","text":"ICMP","correct":true},
+            {"id":"d","text":"TCP","correct":false}
+        ]
+        },
+        {
+        "id": 35,
+        "type": "single",
+        "question": "¿Cuál es el ancho de banda utilizado en las líneas Dial Up que utilizan el canal telefónico?",
+        "options": [
+            {"id":"a","text":"4KHz","correct":false},
+            {"id":"b","text":"3.2KHz","correct":false},
+            {"id":"c","text":"2.4KHz","correct":true},
+            {"id":"d","text":"Ninguna de las anteriores","correct":false}
+        ]
+        },
+        {
+        "id": 36,
+        "type": "single",
+        "question": "En la tecnología Cable Modem los canales de datos se filtran a través de:",
+        "options": [
+            {"id":"a","text":"Filtro pasa bajo","correct":false},
+            {"id":"b","text":"Filtro pasa alto","correct":true},
+            {"id":"c","text":"Ninguna respuesta es correcta","correct":false},
+            {"id":"d","text":"Filtro elimina banda","correct":false}
+        ]
+        },
+        {
+        "id": 37,
+        "type": "single",
+        "question": "¿En qué puertos de un switch se puede poner seguridad?",
+        "options": [
+            {"id":"a","text":"puertos de acceso","correct":true},
+            {"id":"b","text":"puertos troncales","correct":false},
+            {"id":"c","text":"puertos seriales","correct":false},
+            {"id":"d","text":"puertos RS232","correct":false},
+            {"id":"e","text":"puertos paralelos","correct":false}
+        ]
+        },
+        {
+        "id": 38,
+        "type": "single",
+        "question": "¿En qué capa del modelo OSI se definen las direcciones Físicas o de Hardware?",
+        "options": [
+            {"id":"a","text":"Red","correct":false},
+            {"id":"b","text":"Transporte","correct":false},
+            {"id":"c","text":"Aplicacion","correct":false},
+            {"id":"d","text":"Física","correct":true},
+            {"id":"e","text":"Enlace de datos","correct":false},
+            {"id":"f","text":"Presentacion","correct":false},
+            {"id":"g","text":"Sesion","correct":false},
+            {"id":"h","text":"No existen direcciones físicas","correct":false}
+        ]
+        },
+        {
+        "id": 39,
+        "type": "single",
+        "question": "¿Cual de los siguientes dispositivos permiten la creación de VLAN por asignación de puertos?",
+        "options": [
+            {"id":"a","text":"Switch","correct":true},
+            {"id":"b","text":"Hub","correct":false},
+            {"id":"c","text":"Amplificador","correct":false},
+            {"id":"d","text":"Extensor Wi-Fi","correct":false},
+            {"id":"e","text":"Access Point","correct":false}
+        ]
+        },
+        {
+        "id": 40,
+        "type": "single",
+        "question": "¿Que dispositivo necesito si deseo instalar una LAN?",
+        "options": [
+            {"id":"a","text":"Switch","correct":true},
+            {"id":"b","text":"Extensor","correct":false},
+            {"id":"c","text":"Fibra Optica","correct":false},
+            {"id":"d","text":"Firewall","correct":false},
+            {"id":"e","text":"Cable coaxil","correct":false}
+        ]
+        },
+        {
+        "id": 41,
+        "type": "single",
+        "question": "Entre dos capas homólogas se establece un......",
+        "options": [
+            {"id":"a","text":"Protocolo de Comunicación","correct":true},
+            {"id":"b","text":"Establecimiento de comunicación","correct":false},
+            {"id":"c","text":"Protocolo de hardware","correct":false},
+            {"id":"d","text":"Protocolo de software","correct":false},
+            {"id":"e","text":"Enlace de datos","correct":false},
+            {"id":"f","text":"Relación de Comunicación","correct":false}
+        ]
+        },
+        {
+        "id": 42,
+        "type": "multiple",
+        "question": "Indique cuáles son los niveles de OSI involucrados en la última milla de la tecnología xDSLx:",
+        "options": [
+            {"id":"a","text":"Nivel 1","correct":true},
+            {"id":"b","text":"Nivel 2","correct":true},
+            {"id":"c","text":"Nivel 3","correct":false},
+            {"id":"d","text":"Todas son correctas","correct":false}
+        ]
+        },
+        {
+        "id": 43,
+        "type": "single",
+        "question": "¿Cuál es el ancho de banda de un canal DMT?",
+        "options": [
+            {"id":"a","text":"4312.5 KHz","correct":false},
+            {"id":"b","text":"4312.4 MHz","correct":false},
+            {"id":"c","text":"4312.5 Kbps","correct":false},
+            {"id":"d","text":"4312.5 Hz","correct":true},
+            {"id":"e","text":"Ninguna correcta","correct":false},
+            {"id":"f","text":"4312.5 Mbps","correct":false}
+        ]
+        },
+        {
+        "id": 44,
+        "type": "multiple",
+        "question": "¿Cuántos moduladores poseen los modem ADSL?",
+        "options": [
+            {"id":"a","text":"Uno por cada canal DMT Upstream","correct":true},
+            {"id":"b","text":"Dos","correct":false},
+            {"id":"c","text":"Uno por cada canal DMT Downstream","correct":true},
+            {"id":"d","text":"Uno","correct":false}
+        ]
+        },
+        {
+        "id": 45,
+        "type": "single",
+        "question": "¿Cuántos moduladores poseen los modem Dial Up?",
+        "options": [
+            {"id":"a","text":"Dos","correct":false},
+            {"id":"b","text":"Uno por cada canal DMT Upstream","correct":false},
+            {"id":"c","text":"Uno por cada canal DMT Downstream","correct":false},
+            {"id":"d","text":"Uno","correct":true}
+        ]
+        },
+        {
+        "id": 46,
+        "type": "single",
+        "question": "¿Cómo puedo capturar y analizar el tráfico que circula en redes de computadoras?",
+        "options": [
+            {"id":"a","text":"Con un firewall","correct":false},
+            {"id":"b","text":"Con un cable coaxil","correct":false},
+            {"id":"c","text":"Con un analizador de cables","correct":false},
+            {"id":"d","text":"Con un sistema de detección de intrusos (IDS)","correct":false},
+            {"id":"e","text":"Con un software analizador de paquetes (Sniffer)","correct":true}
+        ]
+        },
+        {
+        "id": 47,
+        "type": "single",
+        "question": "¿Cómo se clasifican las redes según el tipo de transmisión?",
+        "options": [
+            {"id":"a","text":"PAN, LAN, MAN y WAN","correct":false},
+            {"id":"b","text":"Redes públicas y privadas","correct":false},
+            {"id":"c","text":"Redes punto a punto y de difusión","correct":true}
+        ]
+        },
+        {
+        "id": 48,
+        "type": "single",
+        "question": "¿Cuál es el margen de ruido que se fija para los canales DMT para poder aplicar bit swapping?",
+        "options": [
+            {"id":"a","text":"6 dB","correct":true},
+            {"id":"b","text":"0.6 dB","correct":false},
+            {"id":"c","text":"4 bits","correct":false},
+            {"id":"d","text":"2 dB","correct":false},
+            {"id":"e","text":"6 bits","correct":false}
+        ]
+        },
+        {
+        "id": 49,
+        "type": "single",
+        "question": "¿Qué estándar utiliza WiMax que permite enlaces con dispositivos de alta movilidad?",
+        "options": [
+            {"id":"a","text":"IEEE802.16d","correct":false},
+            {"id":"b","text":"IEEE802.11ax","correct":false},
+            {"id":"c","text":"802.11n","correct":false},
+            {"id":"d","text":"802.1e","correct":false},
+            {"id":"e","text":"4G LTE","correct":true},
+            {"id":"f","text":"802.2","correct":false},
+            {"id":"g","text":"IEEE802.3","correct":false}
+        ]
+        },
+        {
+        "id": 50,
+        "type": "single",
+        "question": "Dentro del modelo OSI ¿Cuál es la capa que se ocupa de la semántica, compresión y criptografía de los datos?",
+        "options": [
+            {"id":"a","text":"Capa de Red","correct":false},
+            {"id":"b","text":"Capa de Enlace de Datos","correct":false},
+            {"id":"c","text":"Capa Física","correct":false},
+            {"id":"d","text":"Capa de Presentacion","correct":true},
+            {"id":"e","text":"Capa de Transporte","correct":false}
+        ]
+        },
+        {
+        "id": 51,
+        "type": "single",
+        "question": "En la tecnología VDSL2 los canales de datos se filtran en la línea de acceso con:",
+        "options": [
+            {"id":"a","text":"Filtro pasa bajo","correct":false},
+            {"id":"b","text":"Filtro pasa alto","correct":true},
+            {"id":"c","text":"Filtro pasa banda","correct":false},
+            {"id":"d","text":"No se filtra","correct":false}
+        ]
+        },
+        {
+        "id": 52,
+        "type": "single",
+        "question": "¿Cual de las siguientes variantes de los estándares de redes inalambricas permite la implementación de trasmisiones de radio por varios canales de radio simultaneamente?",
+        "options": [
+            {"id":"a","text":"IEEE 802.11 n","correct":true},
+            {"id":"b","text":"IEEE 802.11 a","correct":false},
+            {"id":"c","text":"IEEE 802.11 g","correct":false},
+            {"id":"d","text":"IEEE 802.15","correct":false},
+            {"id":"e","text":"IEEE 802.11 b","correct":false}
+        ]
+        },
+        {
+        "id": 53,
+        "type": "multiple",
+        "question": "En los servicios orientados a conexión:",
+        "options": [
+            {"id":"a","text":"a. Se establece un \"handshake\" entre emisor y receptor","correct":true},
+            {"id":"b","text":"b. Es necesaria la confirmación de los datos recibidos","correct":false},
+            {"id":"c","text":"c. En el handshake solo interviene el emisor","correct":false},
+            {"id":"d","text":"d. En el handshake solo interviene el receptor","correct":false},
+            {"id":"e","text":"e. No se establece una conexión física previa","correct":false},
+            {"id":"g","text":"g. Se establece una conexión física previa","correct":true}
+        ]
+        },
+        {
+        "id": 54,
+        "type": "single",
+        "question": "¿Cuáles son los Protocolos orientados a la conexión?",
+        "options": [
+            {"id":"a","text":"IP","correct":false},
+            {"id":"b","text":"UDP","correct":false},
+            {"id":"c","text":"ICMP","correct":false},
+            {"id":"d","text":"TCP","correct":true}
+        ]
+        },
+        {
+        "id": 55,
+        "type": "single",
+        "question": "En una red de conmutación de paquetes se establecen las siguientes fases:",
+        "options": [
+            {"id":"a","text":"Fase de establecimiento","correct":false},
+            {"id":"b","text":"Fase de establecimiento y fase de liberación.","correct":false},
+            {"id":"c","text":"Fase de establecimiento, fase de transferencia y fase de liberación","correct":false},
+            {"id":"d","text":"No tiene fase de establecimiento ni fase de liberación","correct":true}
+        ]
+        },
+        {
+        "id": 56,
+        "type": "single",
+        "question": "Calcule la máxima capacidad de un canal descendente (SC-QAM) para DOCSIS 3.0 [Argentina].",
+        "options": [
+            {"id":"a","text":"64 Kbps.","correct":false},
+            {"id":"b","text":"64 Mbps","correct":true},
+            {"id":"c","text":"32 Mbps.","correct":false},
+            {"id":"d","text":"32 Kbps.","correct":false}
+        ]
+        },
+        {
+        "id": 57,
+        "type": "single",
+        "question": "El enlace entre el ATU-R y ATU-C en la tecnología de acceso a internet de última milla xDSLx es:",
+        "options": [
+            {"id":"a","text":"Un enlace compartido.","correct":false},
+            {"id":"b","text":"Un enlace punto a punto.","correct":true},
+            {"id":"c","text":"Un enlace punto multipunto","correct":false},
+            {"id":"d","text":"Un enlace conmutado.","correct":false}
+        ]
+        },
+        {
+        "id": 58,
+        "type": "single",
+        "question": "Un Protocolo de control de enlace (LPC) tiene la función de:",
+        "options": [
+            {"id":"a","text":"Cerrar la conexión","correct":false},
+            {"id":"b","text":"Establecer y configurar la conexión/enlace","correct":true},
+            {"id":"c","text":"Permitir la asignación de ip dinamica","correct":false},
+            {"id":"d","text":"Identificar la aplicación","correct":false},
+            {"id":"e","text":"Encapsulamiento multiprotocolo de capa 3","correct":false}
+        ]
+        },
+        {
+        "id": 59,
+        "type": "single",
+        "question": "El protocolo X25 es un estándar UTI para:",
+        "options": [
+            {"id":"a","text":"Para cualquier red","correct":false},
+            {"id":"b","text":"Redes de área amplia","correct":true},
+            {"id":"c","text":"Redes de área local","correct":false}
+        ]
+        },
+        {
+        "id": 60,
+        "type": "single",
+        "question": "El enlace del CMTS hacia el modem del usuario es:",
+        "options": [
+            {"id":"a","text":"Enlace compartido","correct":true},
+            {"id":"b","text":"Enlace punto a punto","correct":false},
+            {"id":"c","text":"Ninguna es correcta","correct":false}
+        ]
+        },
+        {
+        "id": 61,
+        "type": "single",
+        "question": "En la tecnología de acceso a Internet “Cable Modem” ¿Cuál es el dispositivo responsable de distinguir entre el canal upstream y downstream de datos del usuario?",
+        "options": [
+            {"id":"a","text":"El filtro de entrada en el domicilio del usuario.","correct":false},
+            {"id":"b","text":"El sintonizador del Modem del Usuario.","correct":true},
+            {"id":"c","text":"El CMTS","correct":false},
+            {"id":"d","text":"Los nodos ópticos","correct":false}
+        ]
+        },
+        {
+        "id": 62,
+        "type": "single",
+        "question": "¿Cuál de estas aseveraciones es correcta?",
+        "options": [
+            {"id":"a","text":"Splitter conecta las señales de alta frecuencia con el sistema POTS y las señales de baja frecuencia con el sistema ADSL","correct":false},
+            {"id":"b","text":"La función del DSLAM es multiplexar la transmisión de datos hacia la red de Última Milla","correct":false},
+            {"id":"c","text":"DSLAM es el dispositivo que permite interconectar la Última Milla con el ISP","correct":true},
+            {"id":"d","text":"El DSLAM dispone de una menor cantidad de ATU-C para atender la demanda de los ATU-R, por lo tanto, primero se debe establece","correct":false}
+        ]
+        },
+        {
+        "id": 63,
+        "type": "single",
+        "question": "El DSLAM es un dispositivo que permite interconectar la última milla con el ISP.",
+        "options": [
+            {"id":"a","text":"Verdadero","correct":true},
+            {"id":"b","text":"Falso","correct":false}
+        ]
+        },
+        {
+        "id": 64,
+        "type": "single",
+        "question": "¿Cuál de las siguientes se considera una ventaja en la utilización de la firma digital?",
+        "options": [
+            {"id":"a","text":"Secreto de la información","correct":false},
+            {"id":"b","text":"Protección frente a accesos no deseados","correct":false},
+            {"id":"c","text":"Evita la congestión","correct":false},
+            {"id":"d","text":"Protege la integridad de la información","correct":true},
+            {"id":"e","text":"Protege frente ataques DoS","correct":false}
+        ]
+        },
+        {
+        "id": 65,
+        "type": "single",
+        "question": "¿Cómo se denomina el cifrado en donde un carácter se cambia por otro del mismo alfabeto?",
+        "options": [
+            {"id":"a","text":"Por encriptado","correct":false},
+            {"id":"b","text":"Por rotación","correct":false},
+            {"id":"c","text":"Por sustitución","correct":true},
+            {"id":"d","text":"Por intercambio","correct":false},
+            {"id":"e","text":"Por desplazamiento","correct":false}
+        ]
+        },
+        {
+        "id": 66,
+        "type": "single",
+        "question": "¿Cuál de estas afirmaciones es correctas?",
+        "options": [
+            {"id":"a","text":"La función del DSLAM es multiplexar la transmisión de datos hacia la red de Última Milla","correct":false},
+            {"id":"b","text":"La función del DSLAM es demultiplexar la transmisión de datos hacia la red de Última Milla","correct":false},
+            {"id":"c","text":"La función del DSLAM es demultiplexar la transmisión de datos hacia la red de transporte (típicamente una red ATM)","correct":true}
+        ]
+        },
+        {
+        "id": 67,
+        "type": "single",
+        "question": "¿Cuál de los siguientes, son instrumentos con los cuales se realiza la certificación de un cableado?",
+        "options": [
+            {"id":"a","text":"Probadores de cable UTP","correct":false},
+            {"id":"b","text":"Certificadores de cableado","correct":true},
+            {"id":"c","text":"Analizador de espectro","correct":false},
+            {"id":"d","text":"OTDR","correct":false},
+            {"id":"e","text":"Multimetro digital","correct":false}
+        ]
+        },
+        {
+        "id": 68,
+        "type": "multiple",
+        "question": "¿Cuál de estas aseveraciones es correcta para la tecnología de acceso a internet de última milla ADSL?",
+        "options": [
+            {"id":"a","text":"b. El ATU-C dispone de 32 sub-portadoras para transmitir datos","correct":false},
+            {"id":"b","text":"c. El ATU-R dispone de 256 sub-portadoras para transmitir datos","correct":false},
+            {"id":"c","text":"e. El ATU-R dispone de 32 sub-portadoras para transmitir datos","correct":true},
+            {"id":"d","text":"f. El ATU-C dispone de 256 sub-portadoras para transmitir datos","correct":true}
+        ]
+        },
+        {
+        "id": 69,
+        "type": "single",
+        "question": "Un Modem Dial Up al transmitir datos entre dos usuarios ubicados en países distintos. Utiliza redes:",
+        "options": [
+            {"id":"a","text":"Conmutadas por celdas","correct":false},
+            {"id":"b","text":"Conmutadas por circuitos","correct":true},
+            {"id":"c","text":"Conmutadas por paquetes","correct":false}
+        ]
+        },
+        {
+        "id": 70,
+        "type": "single",
+        "question": "¿Cuál de estas aseveraciones es correcta para la tecnología de acceso a internet de última milla ADSL?",
+        "options": [
+            {"id":"a","text":"La tecnología ADSL utiliza CAP (modulación por amplitud y fase sin portadora)","correct":false},
+            {"id":"b","text":"El ATU-R dispone de 32 sub-portadoras para transmitir datos","correct":true},
+            {"id":"c","text":"El ATU-R dispone de 256 sub-portadoras para transmitir datos","correct":false}
+        ]
+        },
+        {
+        "id": 71,
+        "type": "single",
+        "question": "¿Cómo logro proteger la información frente a escuchas indeseadas?",
+        "options": [
+            {"id":"a","text":"Digitalizándola","correct":false},
+            {"id":"b","text":"Encriptando la información","correct":true},
+            {"id":"c","text":"Firmándola digitalmente","correct":false},
+            {"id":"d","text":"Autenticándola","correct":false},
+            {"id":"e","text":"Atenuandola","correct":false}
+        ]
+        },
+        {
+        "id": 72,
+        "type": "single",
+        "question": "¿Cuál es la capa que gestiona el control del diálogo?",
+        "options": [
+            {"id":"a","text":"Capa de Enlace de datos","correct":false},
+            {"id":"b","text":"Capa de transporta","correct":false},
+            {"id":"c","text":"Capa de sesión","correct":true},
+            {"id":"d","text":"Capa de red","correct":false}
+        ]
+        },
+        {
+        "id": 73,
+        "type": "single",
+        "question": "Características de la conmutación por circuitos: seleccione una:",
+        "options": [
+            {"id":"a","text":"El circuito no es fijo por lo tanto hay pérdidas de tiempo calculando y tomando decisiones de encaminamiento en los nodos intermedios","correct":false},
+            {"id":"b","text":"La comunicación dispone en exclusiva del circuito establecido mientras dura la sesión","correct":true},
+            {"id":"c","text":"Una vez establecida la ruta de comunicación, el circuito cambia por lo que es posible reajustar la ruta de comunicación.","correct":false},
+            {"id":"d","text":"Los enlaces que utilizan conmutación por circuito no presentan un retraso en el inicio de la comunicación (el circuito ya está establecido).","correct":false},
+            {"id":"e","text":"La transmisión no se realiza en tiempo real, por lo cual no es adecuado para comunicación de voz y video.","correct":false}
+        ]
+        },
+        {
+        "id": 74,
+        "type": "single",
+        "question": "En la tecnología de acceso a internet ADSL la última milla está definida entre el ATU-R y el BAS",
+        "options": [
+            {"id":"a","text":"Verdadero","correct":false},
+            {"id":"b","text":"Falso","correct":true}
+        ]
+        },
+        {
+        "id": 75,
+        "type": "multiple",
+        "question": "Se denomina ultima milla al tramo del enlace entre:",
+        "options": [
+            {"id":"a","text":"El Modem del usuario y el Gabinete de Distribución","correct":true},
+            {"id":"b","text":"El modem del usuario y el BAS","correct":false},
+            {"id":"c","text":"El modem del usuario y el ISP","correct":false},
+            {"id":"d","text":"Ninguna Correcta","correct":false},
+            {"id":"e","text":"El Modem del usuario y el DSLAM","correct":true}
+        ]
+        },
+        {
+        "id": 76,
+        "type": "single",
+        "question": "¿Cuál de estas aseveraciones es correcta para la tecnología de acceso a internet de última milla ADSL?",
+        "options": [
+            {"id":"a","text":"El ATU-C dispone de 32 sub-portadoras para transmitir datos","correct":false},
+            {"id":"b","text":"El ATU-R dispone de 256 sub-portadoras para transmitir datos","correct":false},
+            {"id":"c","text":"El ATU-C dispone de 256 sub-portadoras para transmitir datos","correct":true}
+        ]
+        },
+        {
+        "id": 77,
+        "type": "single",
+        "question": "Un Modem Dial Up trabaja sobre redes analógicas, por lo tanto, debe modular la señal de banda base utilizando la técnica de modulación analógica",
+        "options": [
+            {"id":"a","text":"Verdadero","correct":true},
+            {"id":"b","text":"Falso","correct":false}
+        ]
+        },
+        {
+        "id": 78,
+        "type": "single",
+        "question": "ADSL utiliza la porción del espectro que va desde:",
+        "options": [
+            {"id":"a","text":"160 a 1100 [KHz]","correct":false},
+            {"id":"b","text":"4 a 1100 [KHz]","correct":false},
+            {"id":"c","text":"200 a 1100 [KHz]","correct":false},
+            {"id":"d","text":"26 a 1104 [KHz]","correct":true}
+        ]
+        },
+        {
+        "id": 79,
+        "type": "single",
+        "question": "La conmutación de circuitos implica",
+        "options": [
+            {"id":"a","text":"Establecimiento del circuito, transmisión de datos y desconexión","correct":true},
+            {"id":"b","text":"Camino virtual, transferencia y liberación","correct":false},
+            {"id":"c","text":"Hay un circuito previamente establecido","correct":false}
+        ]
+        },
+        {
+        "id": 80,
+        "type": "single",
+        "question": "¿A qué velocidad muestrean las compañías telefónicas?",
+        "options": [
+            {"id":"a","text":"4800 [baudios]","correct":false},
+            {"id":"b","text":"6000 [bits/segundo]","correct":false},
+            {"id":"c","text":"8000 [muestras/segundo]","correct":true},
+            {"id":"d","text":"8000 [baudios]","correct":false},
+            {"id":"e","text":"6000 [muestras/segundo]","correct":false}
+        ]
+        },
+        {
+        "id": 81,
+        "type": "single",
+        "question": "¿Qué nivel del modelo OSI subdividen los subniveles LLC y MAC especificados por el IEEE?",
+        "options": [
+            {"id":"a","text":"a. El nivel de red","correct":false},
+            {"id":"b","text":"b. El nivel de transporte","correct":false},
+            {"id":"c","text":"c. El nivel físico","correct":false},
+            {"id":"d","text":"d. El nivel de enlace","correct":true}
+        ]
+        },
+        {
+        "id": 82,
+        "type": "single",
+        "question": "¿A qué nivel OSI corresponden las funciones de encaminamiento?",
+        "options": [
+            {"id":"a","text":"a. El nivel de transporte","correct":false},
+            {"id":"b","text":"b. El nivel de enlace","correct":false},
+            {"id":"c","text":"c. El nivel de sesión","correct":false},
+            {"id":"d","text":"d. El nivel de red","correct":true}
+        ]
+        },
+        {
+        "id": 83,
+        "type": "single",
+        "question": "En el Modelo de referencia para la interconexión de sistemas abiertos (OSI), indicar cuál de los siguientes niveles no soporta la función o servicio de corrección de errores:",
+        "options": [
+            {"id":"a","text":"a. Red","correct":false},
+            {"id":"b","text":"b. Aplicación","correct":false},
+            {"id":"c","text":"c. Enlace","correct":false},
+            {"id":"d","text":"d. Físico","correct":true}
+        ]
+        },
+        {
+        "id": 84,
+        "type": "single",
+        "question": "En el modelo OSI las capas se dividen en:",
+        "options": [
+            {"id":"a","text":"Servicios de transporte capas 1, 2, 3 y 4, Servicios de soporte al usuario capas 5, 6, 7","correct":false},
+            {"id":"b","text":"Capas físicas, capas 1, 2 y 3, capa de control capa 4 y capas de aplicación 5, 6 y 7","correct":false},
+            {"id":"c","text":"Servicios de red, capas 1, 2 y 3, servicio de control capas 4 y 5 y servicios de usuario capas 6 y 7","correct":true}
+        ]
+        },
+        {
+        "id": 85,
+        "type": "multiple",
+        "question": "¿Cuál de las siguientes opciones son ejemplo de conmutación asíncrona?",
+        "options": [
+            {"id":"a","text":"a. Chat","correct":false},
+            {"id":"b","text":"b. Video llamadas","correct":false},
+            {"id":"c","text":"c. Correo electrónico","correct":true},
+            {"id":"d","text":"d. Herramientas de administración de tareas","correct":true},
+            {"id":"e","text":"e. Aplicaciones de mensajería","correct":true}
+        ]
+        },
+        {
+        "id": 86,
+        "type": "single",
+        "question": "El modelo OSI es:",
+        "options": [
+            {"id":"a","text":"a. Una norma de aplicación","correct":false},
+            {"id":"b","text":"b. Un lineamiento funcional para las tareas de comunicaciones","correct":true},
+            {"id":"c","text":"c. Un estándar de comunicaciones","correct":false}
+        ]
+        },
+        {
+        "id": 87,
+        "type": "single",
+        "question": "En los circuitos virtuales:",
+        "options": [
+            {"id":"a","text":"a. No es necesario tener una ruta fijada","correct":false},
+            {"id":"b","text":"b. Cada estación tiene un solo circuito virtual","correct":false},
+            {"id":"c","text":"c. Se fija una ruta previa al envió de cada paquete","correct":true}
+        ]
+        },
+        {
+        "id": 88,
+        "type": "single",
+        "question": "¿Cuál es el nombre de la PDU de capa 2 del modelo OSI?",
+        "options": [
+            {"id":"a","text":"a. Trama","correct":true},
+            {"id":"b","text":"b. Segmento","correct":false},
+            {"id":"c","text":"c. Paquete","correct":false},
+            {"id":"d","text":"d. MAC","correct":false}
+        ]
+        },
+        {
+        "id": 89,
+        "type": "single",
+        "question": "Dentro de la capa OSI, la función de cifrado de datos se realiza en el nivel de:",
+        "options": [
+            {"id":"a","text":"a. Sesión","correct":false},
+            {"id":"b","text":"b. Transporte","correct":false},
+            {"id":"c","text":"c. Presentación","correct":true},
+            {"id":"d","text":"d. Red","correct":false}
+        ]
+        },
+        {
+        "id": 90,
+        "type": "single",
+        "question": "En la conmutación de circuitos, si transmitimos datos, la línea esta inactiva gran parte del tiempo, y los nodos deben transmitir a la misma velocidad. Esto puede resolverse con conmutación de paquetes",
+        "options": [
+            {"id":"a","text":"a. Falso","correct":false},
+            {"id":"b","text":"b. Verdadero","correct":true}
+        ]
+        },
+        {
+        "id": 91,
+        "type": "single",
+        "question": "Los códigos de redundancia cíclica CRC:",
+        "options": [
+            {"id":"a","text":"a. No tienen buena capacidad de detección de errores.","correct":false},
+            {"id":"b","text":"b. Su utilización lleva a incrementar de manera exponencial la cantidad de bits de redundancia.","correct":false},
+            {"id":"c","text":"c. Pueden ser implementados en hardware con configuraciones económicas y simples.","correct":true},
+            {"id":"d","text":"d. Su utilidad es popular solo en redes de baja velocidad.","correct":false},
+            {"id":"e","text":"e. Pueden ser aplicados a mensajes de longitud arbitraria.","correct":false}
+        ]
+        },
+        {
+        "id": 92,
+        "type": "single",
+        "question": "¿Cuál de estas características corresponde a una red conmutada por paquetes?",
+        "options": [
+            {"id":"a","text":"a. Los enlaces presentan un retraso en el inicio de la comunicación (se establece el circuito).","correct":false},
+            {"id":"b","text":"b. Cada nodo fija, una vez establecido el circuito, la ruta y pérdidas de tiempo calculando y tomando decisiones de encaminamiento en los nodos intermedios.","correct":false},
+            {"id":"c","text":"c. Un nodo puede seleccionar de su cola de paquetes en espera de ser transmitidos aquellos que tienen mayor prioridad.","correct":true},
+            {"id":"d","text":"d. El mensaje deberá ser almacenado por completo y de forma temporal en el nodo intermedio antes de poder ser reenviado al siguiente.","correct":false}
+        ]
+        },
+        {
+        "id": 93,
+        "type": "single",
+        "question": "¿Cuál de estas características corresponde a una red conmutada por mensajes?",
+        "options": [
+            {"id":"a","text":"a. Los enlaces presentan un retraso en el inicio de la comunicación (se establece el circuito).","correct":false},
+            {"id":"b","text":"b. El mensaje deberá ser almacenado por completo y de forma temporal en el nodo intermedio antes de poder ser reenviado al siguiente.","correct":true},
+            {"id":"c","text":"c. Un nodo puede seleccionar de su cola de paquetes en espera de ser transmitidos aquellos que tienen mayor prioridad.","correct":false},
+            {"id":"d","text":"d. La ruta es fija, una vez establecido el circuito no hay pérdidas de tiempo calculando y tomando decisiones de encaminamiento en los nodos","correct":false}
+        ]
+        },
+        {
+        "id": 94,
+        "type": "single",
+        "question": "El ATU-R dispone de 256 subportadoras para transmitir datos.",
+        "options": [
+            {"id":"a","text":"Verdadero","correct":false},
+            {"id":"b","text":"Falso","correct":true}
+        ]
+        },
+        {
+        "id": 95,
+        "type": "single",
+        "question": "Una topología en anillo es la que:",
+        "options": [
+            {"id":"a","text":"a. Es una topología centralizada.","correct":false},
+            {"id":"b","text":"b. Se organiza de forma tal que cada estación o nodo está conectado solo a otros dos.","correct":true},
+            {"id":"c","text":"c. Por tener redundancia de enlaces, posibilita caminos alternativos para la transmisión de datos y en consecuencia aumenta la confiabilidad de la red.","correct":false},
+            {"id":"d","text":"d. Los nodos están conectados cada uno con todos los demás.","correct":false}
+        ]
+        },
+        {
+        "id": 96,
+        "type": "single",
+        "question": "El enlace entre el CMTS y el Modem de usuario en la tecnología de acceso a internet de última milla Cable Modem es:",
+        "options": [
+            {"id":"a","text":"a. Un enlace punto a punto","correct":false},
+            {"id":"b","text":"b. Un enlace conmutado por circuito","correct":false},
+            {"id":"c","text":"c. Un enlace compartido","correct":true}
+        ]
+        },
+        {
+        "id": 97,
+        "type": "single",
+        "question": "Los protocolos que para poder transmitir datos deben primero definir un canal físico o lógico entre Fuente y Destino, son:",
+        "options": [
+            {"id":"a","text":"a. Protocolos orientados a la conexión","correct":true},
+            {"id":"b","text":"b. Protocolos no estructurados.","correct":false},
+            {"id":"c","text":"c. Protocolos orientados al bit.","correct":false},
+            {"id":"d","text":"d. Protocolos no orientados a la conexión.","correct":false},
+            {"id":"e","text":"e. Protocolos orientados al carácter.","correct":false},
+            {"id":"f","text":"f. Protocolos estructurados.","correct":false}
+        ]
+        },
+        {
+        "id": 98,
+        "type": "single",
+        "question": "¿Cuál de estas aseveraciones es correcta? Seleccione una:",
+        "options": [
+            {"id":"a","text":"a. En ADSL, las características de la última milla de cada usuario definen la velocidad de transmisión que puede brindar el sistema de transmisión.","correct":true},
+            {"id":"b","text":"b. El Splitter en el domicilio del abonado permite distinguir entre las señales Upstream y Downstream.","correct":false},
+            {"id":"c","text":"c. El ATU-R se comunica directamente con el DSLAM en la tecnología de acceso Dial UP.","correct":false}
+        ]
+        },
+        {
+        "id": 99,
+        "type": "single",
+        "question": "¿Cuál de estas aseveraciones es correcta?",
+        "options": [
+            {"id":"a","text":"Los canales con portadoras de mayor frecuencia tienen mayor capacidad","correct":false},
+            {"id":"b","text":"La tecnología ADSL utiliza canales DMT","correct":true},
+            {"id":"c","text":"Si la longitud de la ultima milla aumenta, la relación señal/ruido del canal aumenta, y por lo tanto disminuye la velocidad de transmisión","correct":false}
+        ]
+        },
+        {
+        "id": 100,
+        "type": "single",
+        "question": "¿Cual de los siguientes algoritmos de encriptado trabaja con distintas claves (de encriptado y desencriptado)?",
+        "options": [
+            {"id":"a","text":"Ethernet","correct":false},
+            {"id":"b","text":"IDEA","correct":false},
+            {"id":"c","text":"RSA","correct":true},
+            {"id":"d","text":"DES","correct":false},
+            {"id":"e","text":"3DES","correct":false}
+        ]
+        },
+        {
+        "id": 101,
+        "type": "single",
+        "question": "El splitter conecta las señales de alta frecuencia con el sistema POTS y las señales de baja frecuencia con el sistema ADSL",
+        "options": [
+            {"id":"a","text":"Verdadero","correct":false},
+            {"id":"b","text":"Falso","correct":true}
+        ]
+        },
+        {
+        "id": 102,
+        "type": "single",
+        "question": "El DSLAM dispone una menor cantidad de ATU-C para atender la demanda de los ATU-R, por lo tanto primero se debe establecer el enlace entre el ATU-R y el ATU-C antes de enviar los datos",
+        "options": [
+            {"id":"a","text":"Verdadero","correct":false},
+            {"id":"b","text":"Falso","correct":true}
+        ]
+        },
+        {
+        "id": 103,
+        "type": "multiple",
+        "question": "El componente Network Control Protocol (NCP) de PPP se encarga de:",
+        "options": [
+            {"id":"a","text":"a. Identificar la aplicación.","correct":false},
+            {"id":"b","text":"b. Asignación dinámica de IP.","correct":true},
+            {"id":"c","text":"c. Encapsulación multiprotocolo de capa 3","correct":true},
+            {"id":"d","text":"d. Cerrar la conexión.","correct":false},
+            {"id":"e","text":"e. Establecer y configurar el enlace.","correct":false}
+        ]
+        },
+        {
+        "id": 104,
+        "type": "single",
+        "question": "CRC es una conocida tecnica de detección de errores que trabaja como un codigo convolucional",
+        "options": [
+            {"id":"a","text":"Verdadero","correct":false},
+            {"id":"b","text":"Falso","correct":true}
+        ]
+        },
+        {
+        "id": 105,
+        "type": "single",
+        "question": "¿En que nivel OSI actúan los repetidores?",
+        "options": [
+            {"id":"a","text":"Fisico","correct":true},
+            {"id":"b","text":"Enlace","correct":false},
+            {"id":"c","text":"Transporte","correct":false},
+            {"id":"d","text":"Red","correct":false}
+        ]
+        },
+        {
+        "id": 106,
+        "type": "single",
+        "question": "Las redes ATM están fundamentalmente:",
+        "options": [
+            {"id":"a","text":"a. No es necesario el establecimiento previo de la conexión","correct":false},
+            {"id":"b","text":"b. No orientadas a conexión","correct":false},
+            {"id":"c","text":"c. Orientadas a conexión","correct":true}
+        ]
+        },
+        {
+        "id": 107,
+        "type": "single",
+        "question": "¿Cual es la función del protocolo IEEE 803.1q?",
+        "options": [
+            {"id":"a","text":"Arbol de expansión","correct":false},
+            {"id":"b","text":"División de una red en subredes","correct":false},
+            {"id":"c","text":"Paso de un testigo en anillo","correct":false},
+            {"id":"d","text":"Etiquetado de tramas en enlaces troncales","correct":true},
+            {"id":"e","text":"División de dominios de Broadcast","correct":false}
+        ]
+        },
+        {
+        "id": 108,
+        "type": "single",
+        "question": "¿Cuál es el protocolo que permite la comunicación a través de una topología de switch sin bucles para eliminar las tormentas de broadcast?",
+        "options": [
+            {"id":"a","text":"ANSI/EIA/TIA 568","correct":false},
+            {"id":"b","text":"IEEE 802.1Q","correct":false},
+            {"id":"c","text":"IEEE 802.2","correct":false},
+            {"id":"d","text":"IEEE 802.3","correct":false},
+            {"id":"e","text":"IEEE 802.1D","correct":true}
+        ]
+        },
+        {
+        "id": 109,
+        "type": "single",
+        "question": "En los servicios orientados a conexión:",
+        "options": [
+            {"id":"a","text":"a. No se establece una conexión física previa","correct":false},
+            {"id":"b","text":"b. Ninguna de las anteriores","correct":false},
+            {"id":"c","text":"c. Es necesaria la confirmación de los datos recibidos","correct":false},
+            {"id":"d","text":"d. Se establece una conexión física previa","correct":true}
+        ]
+        },
+        {
+        "id": 110,
+        "type": "single",
+        "question": "La tecnología WiMax si utiliza IEEE 802.16 opera: seleccione una:",
+        "options": [
+            {"id":"a","text":"Solo con enlaces no a la vista [NLOS]","correct":false},
+            {"id":"b","text":"Con [LOS] y [NLOS]","correct":true},
+            {"id":"c","text":"Sólo con enlaces a la vista [LOS]","correct":false}
+        ]
+        },
+        {
+        "id": 111,
+        "type": "single",
+        "question": "El diagrama de ojo de una señal con EMI se cierra en forma:",
+        "options": [
+            {"id":"a","text":"Horizontal","correct":false},
+            {"id":"b","text":"Horizontal y Vertical","correct":false},
+            {"id":"c","text":"Vertical","correct":true},
+            {"id":"d","text":"No tiene variación","correct":false}
+        ]
+        },
+        {
+        "id": 112,
+        "type": "single",
+        "question": "¿Cuál de los siguientes organismos entiende en aspectos de reglamentación de equipos de radiocomunicaciones?",
+        "options": [
+            {"id":"a","text":"a) ISO","correct":false},
+            {"id":"b","text":"b) ONU","correct":false},
+            {"id":"c","text":"c) IEEE","correct":false},
+            {"id":"d","text":"d) ANSI/EIA/TIA","correct":false},
+            {"id":"e","text":"e) Enacom","correct":true}
+        ]
+        },
+        {
+        "id": 113,
+        "type": "single",
+        "question": "¿Cuál de los siguientes organismos entiende en aspectos de normalización e protocolos de acceso a redes LAN?",
+        "options": [
+            {"id":"a","text":"a) ISO","correct":false},
+            {"id":"b","text":"b) ONU","correct":false},
+            {"id":"c","text":"c) IEEE","correct":true},
+            {"id":"d","text":"d) ANSI/EIA/TIA","correct":false},
+            {"id":"e","text":"e) IETF","correct":false}
+        ]
+        },
+        {
+        "id": 114,
+        "type": "single",
+        "question": "¿Cuál de las siguientes es una función del nivel de enlace de datos del modelo OSI?",
+        "options": [
+            {"id":"a","text":"a) convertir señales electricas en bit","correct":false},
+            {"id":"b","text":"b) proporcionar mecanismos de control de acceso amedios compartidos de red","correct":true},
+            {"id":"c","text":"c) proporcionar encaminamiento entre redes heterogeneas","correct":false},
+            {"id":"d","text":"d) controlar las com extremo a extremo de dos host ubicados en redes diferentes","correct":false},
+            {"id":"e","text":"e) controlar congestion en nodos","correct":false}
+        ]
+        },
+        {
+        "id": 115,
+        "type": "single",
+        "question": "¿ Cuál es la capa del modelo OSI que proporciona control de flujo?",
+        "options": [
+            {"id":"a","text":"a) de control de acceso al medio","correct":false},
+            {"id":"b","text":"b) de red","correct":false},
+            {"id":"c","text":"c) de transporte","correct":true},
+            {"id":"d","text":"d) de aplicacion","correct":false},
+            {"id":"e","text":"e) física","correct":false}
+        ]
+        },
+        {
+        "id": 116,
+        "type": "single",
+        "question": "¿Cuál de los siguientes es un protocolo de acceso al medio en redes tipo LAN?",
+        "options": [
+            {"id":"a","text":"a) IEEE 802.3","correct":true},
+            {"id":"b","text":"b) IEEE 802.15","correct":false},
+            {"id":"c","text":"c) IEEE 802.16","correct":false},
+            {"id":"d","text":"d) PPP","correct":false},
+            {"id":"e","text":"e) frame relay","correct":false}
+        ]
+        },
+        {
+        "id": 117,
+        "type": "single",
+        "question": "En una VPN site to site, quien crea el túnel en un extremo?",
+        "options": [
+            {"id":"a","text":"Los distintos usuarios que pertenencen a la LAN","correct":false},
+            {"id":"b","text":"El modem de conexion a internet","correct":false},
+            {"id":"c","text":"El router de conexion a internet","correct":true},
+            {"id":"d","text":"El switch de cada departamento de trabajo que necesite seguridad","correct":false},
+            {"id":"e","text":"Un SW especial en la estacion de trabajo","correct":false}
+        ]
+        },
+        {
+        "id": 118,
+        "type": "single",
+        "question": "El ATU-R dispone de 32 sub-portadoras para transmitir.",
+        "options": [
+            {"id":"a","text":"Verdadero","correct":true},
+            {"id":"b","text":"Falso","correct":false}
+        ]
+        },
+        {
+        "id": 119,
+        "type": "single",
+        "question": "¿Como se conoce el protocolo de acceso al medio en redes LAN inalambricas?",
+        "options": [
+            {"id":"a","text":"a) CSMA/CA","correct":true},
+            {"id":"b","text":"b) CSMA/CD","correct":false},
+            {"id":"c","text":"c) Token Ring","correct":false},
+            {"id":"d","text":"d) ADSL","correct":false},
+            {"id":"e","text":"e) L2TP","correct":false}
+        ]
+        },
+        {
+        "id": 120,
+        "type": "multiple",
+        "question": "En la estructura del modelo OSI podemos reconocer",
+        "options": [
+            {"id":"a","text":"a. Dependencia de niveles","correct":true},
+            {"id":"b","text":"b. Puntos de acceso a cada nivel","correct":true},
+            {"id":"c","text":"c. Estructura multinivel","correct":true}
+        ]
+        },
+        {
+        "id": 121,
+        "type": "single",
+        "question": "¿Cuál de los siguientes protocolos permite implementar VPN a nivel de enlace? seleccione una:",
+        "options": [
+            {"id":"a","text":"IPv6","correct":false},
+            {"id":"b","text":"Ethernet","correct":false},
+            {"id":"c","text":"RIP","correct":false},
+            {"id":"d","text":"IPSec","correct":false},
+            {"id":"e","text":"L2TP","correct":true}
+        ]
+        },
+        {
+        "id": 122,
+        "type": "single",
+        "question": "En la tecnología de acceso a internet ADSL el ATU-R establece la conexión con el DSLAM cada vez que tiene que establecer una transmisión de datos",
+        "options": [
+            {"id":"a","text":"a. Verdadero","correct":false},
+            {"id":"b","text":"b. Falso","correct":true}
+        ]
+        },
+        {
+        "id": 123,
+        "type": "single",
+        "question": "La transmisión entre el DSLAM y el ATU-R es digital",
+        "options": [
+            {"id":"a","text":"Verdadero","correct":false},
+            {"id":"b","text":"Falso","correct":true}
+        ]
+        },
+        {
+        "id": 124,
+        "type": "single",
+        "question": "Los campos de la trama 802.3 son:",
+        "options": [
+            {"id":"a","text":"préámbulo. SDF. dirección de origen, dirección de destino, longitud o tipo, datos, CRC","correct":true},
+            {"id":"b","text":"préámbulo, dirección de origen, interface datos","correct":false},
+            {"id":"c","text":"préámbulo, dirección de origen, dirección de destino, datos. CRC","correct":false}
+        ]
+        },
+        {
+        "id": 125,
+        "type": "single",
+        "question": "La transmisión entre el DSLAM y el BAS es analógica",
+        "options": [
+            {"id":"a","text":"a. Verdadero","correct":false},
+            {"id":"b","text":"b. Falso","correct":true}
+        ]
+        },
+        {
+        "id": 126,
+        "type": "single",
+        "question": "¿Cómo se llaman los puertos de un switch destinados a interconexión con otros switches?",
+        "options": [
+            {"id":"a","text":"Acceso","correct":false},
+            {"id":"b","text":"Duplex","correct":false},
+            {"id":"c","text":"Repetidores","correct":false},
+            {"id":"d","text":"LAN","correct":false},
+            {"id":"e","text":"Troncales","correct":true}
+        ]
+        },
+        {
+        "id": 127,
+        "type": "single",
+        "question": "Las principales características de ATM son:",
+        "options": [
+            {"id":"a","text":"a. Trabaja en modo no orientado a conexión","correct":false},
+            {"id":"b","text":"b. Tiene baja sobrecarga en la cabecera para permitir altas velocidades de conmutación","correct":true},
+            {"id":"c","text":"c. Hay control de flujo y recuperación de errores","correct":false}
+        ]
+        },
+        {
+        "id": 128,
+        "type": "single",
+        "question": "Una celda ATM consta de:",
+        "options": [
+            {"id":"a","text":"a. Una cabecera de 5 bytes y una carga útil de 48 bytes","correct":true},
+            {"id":"b","text":"b. Una cabecera de 5 bytes y carga útil de 53 bytes","correct":false},
+            {"id":"c","text":"c. Una cabecera de 10 bytes y carga útil de 53 bytes","correct":false}
+        ]
+        },
+        {
+        "id": 129,
+        "type": "single",
+        "question": "La transmisión a través de celdas ATM forma parte del tipo de transmisión que se utiliza en la ultima milla en la tecnología de acceso a internet ADSL:",
+        "options": [
+            {"id":"a","text":"Verdadero","correct":false},
+            {"id":"b","text":"Falso","correct":true}
+        ]
+        },
+        {
+        "id": 130,
+        "type": "single",
+        "question": "La tecnologías ADSL utiliza CAP (modulación por amplitud y fase sin portadora)",
+        "options": [
+            {"id":"a","text":"Verdadero","correct":false},
+            {"id":"b","text":"Falso","correct":true}
+        ]
+        },
+        {
+        "id": 131,
+        "type": "single",
+        "question": "La certificación FEXT de un cable consiste en:",
+        "options": [
+            {"id":"a","text":"a. Medir el tiempo de propagación de la señal","correct":false},
+            {"id":"b","text":"b. Medir la diferencia de retardo entre los pares de cables de transmisión","correct":false},
+            {"id":"c","text":"c. Medir la interferencia producida por la paradiafonía en el extremo más lejano donde se inyecta la señal","correct":true}
+        ]
+        },
+        {
+        "id": 132,
+        "type": "single",
+        "question": "En las tecnologías de acceso a internet xDSLx (que no utilizan FTTH, ni modifican la posición del DSLAM) el incremento de velocidad se logra solamente aumentando el ancho de banda del canal de transmisión:",
+        "options": [
+            {"id":"a","text":"Verdadero","correct":false},
+            {"id":"b","text":"Falso","correct":true}
+        ]
+        },
+        {
+        "id": 133,
+        "type": "single",
+        "question": "Como está constituida la IDU:",
+        "options": [
+            {"id":"a","text":"a. PDU","correct":false},
+            {"id":"b","text":"b. ICI y SDU","correct":true},
+            {"id":"c","text":"c. Interface y SAP","correct":false},
+            {"id":"d","text":"d. SAP y SDU","correct":false},
+            {"id":"e","text":"e. Ninguna es correcta","correct":false}
+        ]
+        },
+        {
+        "id": 134,
+        "type": "single",
+        "question": "En el campo de datos de trama 802.3 ¿Por qué se requiere una longitud mínima?",
+        "options": [
+            {"id":"a","text":"a. Solo requiere longitud máxima","correct":false},
+            {"id":"b","text":"b. Para el correcto funcionamiento del CRC","correct":false},
+            {"id":"c","text":"c. Para el correcto funcionamiento de CSMA/CD","correct":true},
+            {"id":"d","text":"d. No requiere longitud mínima","correct":false}
+        ]
+        },
+        {
+        "id": 135,
+        "type": "single",
+        "question": "¿Qué se conoce como estándar en comunicaciones?",
+        "options": [
+            {"id":"a","text":"a. Una reglamentación de cumplimiento obligatorio","correct":false},
+            {"id":"b","text":"b. Una petición de los usuarios a los proveedores de servicio de internet","correct":false},
+            {"id":"c","text":"c. Un acuerdo entre distintos actores involucrados en el proceso de diseño e implementación de sistemas de comunicaciones que se hace publico","correct":true},
+            {"id":"d","text":"d. Desarrollo que el fabricante ofrece a los clientes","correct":false}
+        ]
+        },
+        {
+      "id": 136,
+      "type": "multiple",
+      "question": "Los siguientes gráficos corresponden a distintos diagramas de ojos de señales analizadas con un osciloscopio. A cada uno le corresponde un determinado valor de roll-off: a = 0, a = 0.5 y a = 1.",
+      "image": "136.png",
+      "options": [
+        {"id":"a","text":"Gráfico A = a = 0.5","correct":true},
+        {"id":"b","text":"Gráfico B = 1","correct":true},
+        {"id":"c","text":"Gráfico C = 0","correct":true},
+        {"id":"d","text":"Gráfico A = 0","correct":false},
+        {"id":"e","text":"Gráfico B = a = 0.5","correct":false},
+        {"id":"f","text":"En el grafico C tiene ISI","correct":false},
+        {"id":"g","text":"En el grafico B tiene ISI","correct":false},
+        {"id":"h","text":"En el grafico A tiene ISI","correct":false}
+        ]
+        },
+        {
+        "id": 137,
+        "type": "single",
+        "question": "La transmisión de datos físicamente en el modelo OSI se realiza:",
+        "options": [
+            {"id":"a","text":"En forma vertical y en forma horizontal","correct":true},
+            {"id":"b","text":"Horizontalmente","correct":false},
+            {"id":"c","text":"Depende de lo que se transmita","correct":false},
+            {"id":"d","text":"Verticalmente","correct":false}
+        ]
+        },
+        {
+        "id": 138,
+        "type": "single",
+        "question": "¿A qué tasa de bits funciona una red tipo fast internet?",
+        "options": [
+            {"id":"a","text":"1 Mbps","correct":false},
+            {"id":"b","text":"10 Mbps","correct":false},
+            {"id":"c","text":"100 Mbps","correct":true}
+        ]
+        },
+        {
+        "id": 139,
+        "type": "single",
+        "question": "Al observar el siguiente diagrama de ojos ¿Cuántos niveles de tensión podemos asegurar que posee el código de banda base de la señal recibida?",
+        "image": "139.png",
+        "options": [
+            {"id":"a","text":"M = 4","correct":false},
+            {"id":"b","text":"M = 7","correct":false},
+            {"id":"c","text":"M = 8","correct":true},
+            {"id":"d","text":"Ninguna es correcta","correct":false}
+        ]
+        },
+        {
+        "id": 140,
+        "type": "single",
+        "question": "El \"Jitter\" se produce por:",
+        "options": [
+            {"id":"a","text":"(A) El corrimiento de amplitud de los pulsos respecto de su posición original","correct":false},
+            {"id":"b","text":"(B) La variación de fase de la señal digital","correct":true},
+            {"id":"c","text":"(C) La atenuación de los pulsos","correct":false},
+            {"id":"d","text":"(D) La distorsión de los pulsos","correct":false}
+        ]
+        },
+        {
+        "id": 141,
+        "type": "single",
+        "question": "La atenuación de una señal es:",
+        "options": [
+            {"id":"a","text":"(A) Una pérdida de fidelidad de la señal transmitida.","correct":false},
+            {"id":"b","text":"(B) Una pérdida de potencia de las señales transmitidas.","correct":true},
+            {"id":"c","text":"(C) El aumento del ancho de banda de la señal transmitida.","correct":false},
+            {"id":"d","text":"(D) Una pérdida de sincronismo en la señal recibida.","correct":false}
+        ]
+        },
+        {
+        "id": 142,
+        "type": "single",
+        "question": "Determine cuál de las siguientes capturas de pantalla de un osciloscopio muestra una señal con ISI.",
+        "image": "142.png",
+        "options": [
+            {"id":"a","text":"a) El gráfico A","correct":false},
+            {"id":"b","text":"b) Los gráficos A y C","correct":true},
+            {"id":"c","text":"c) El gráfico C","correct":false},
+            {"id":"d","text":"d) El gráfico B","correct":false}
+        ]
+        },
+        {
+        "id": 143,
+        "type": "single",
+        "question": "El [a] es el acoplamiento de señal de un par de un cable sobre otro par del mismo cable. En cambio el [b] es el acoplamiento de señal de un cable sobre otro próximo. Esto sucede si un cable está rodeado por muchos otros cables en un paquete.",
+        "options": [
+            {"id":"a","text":"a = NEXT, B = ANEXT","correct":true},
+            {"id":"b","text":"a = ANEXT, B = NEXT","correct":false},
+            {"id":"c","text":"Ninguna es correcta","correct":false}
+        ]
+        },
+        {
+        "id": 144,
+        "type": "single",
+        "question": "El NEXT es la interferencia electromagnética producida por una señal de radio frecuencia externa, sobre la señal de que se emite por un par del cable, medida en el extremo cercano al emisor",
+        "options": [
+            {"id":"a","text":"Verdadero","correct":false},
+            {"id":"b","text":"Falso","correct":true}
+        ]
+        },
+        {
+        "id": 145,
+        "type": "single",
+        "question": "Indicar a qué tipo de perturbación hace referencia la siguiente figura:",
+        "image": "145.png",
+        "options": [
+            {"id":"a","text":"PSFEXT","correct":false},
+            {"id":"b","text":"ANEXT","correct":true},
+            {"id":"c","text":"PSNEXT","correct":false},
+            {"id":"d","text":"Mapa de cableado incorrecto","correct":false},
+            {"id":"e","text":"Interferencias electromagnéticas externas (EMI)","correct":false}
+        ]
+        },
+        {
+        "id": 146,
+        "type": "single",
+        "question": "El NEXT es la interferencia de la señal de un par sobre otro dentro del mismo cable, medida en el extremo lejano de emisor",
+        "options": [
+            {"id":"a","text":"Verdadero","correct":false},
+            {"id":"b","text":"Falso","correct":true}
+        ]
+        },
+        {
+        "id": 147,
+        "type": "multiple",
+        "question": "El ruido que puede afectar la propagación de las ondas electromagnética puede ser producido por:",
+        "options": [
+            {"id":"a","text":"Humedad del ambiente","correct":false},
+            {"id":"b","text":"Ruido producto del golpeteo de herramientas","correct":false},
+            {"id":"c","text":"Arranque y parada de motores eléctricos","correct":true},
+            {"id":"d","text":"Ruidos de automóviles en la calle","correct":false},
+            {"id":"e","text":"Emisiones electromagnéticas provenientes del espacio","correct":true},
+            {"id":"f","text":"Radiación solar (ruido provocado por las explosiones solares)","correct":true},
+            {"id":"g","text":"Ruido de instrumentos musicales","correct":false}
+        ]
+        },
+        {
+        "id": 148,
+        "type": "single",
+        "question": "ADSL utiliza, para la transmisión y recepción de datos, la porción del espectro que va desde:",
+        "options": [
+            {"id":"a","text":"4 a 1100 [KHz]","correct":false},
+            {"id":"b","text":"200 a 1100 [KHz]","correct":false},
+            {"id":"c","text":"26 a 1100 [KHz]","correct":true},
+            {"id":"d","text":"160 a 1100 [KHz]","correct":false}
+        ]
+        },
+        {
+        "id": 149,
+        "type": "single",
+        "question": "¿Cuál es el espectro de frecuencia que utiliza Dial Up?",
+        "options": [
+            {"id":"a","text":"Entre 600 y 3000KHz.","correct":false},
+            {"id":"b","text":"Entre 300 y 3300KHz","correct":true},
+            {"id":"c","text":"Entre 0 y 3300KHz","correct":false}
+        ]
+        },
+        {
+        "id": 150,
+        "type": "single",
+        "question": "Observe la figura adjunta e indique la presencia o no, de algunas de las siguientes perturbaciones.",
+        "image": "150.png",
+        "options": [
+            {"id":"a","text":"Atenuacion","correct":false},
+            {"id":"b","text":"ISI","correct":false},
+            {"id":"c","text":"Jitter","correct":false},
+            {"id":"d","text":"Ruido","correct":true},
+            {"id":"e","text":"Ninguna","correct":false}
+        ]
+        },
+        {
+        "id": 151,
+        "type": "single",
+        "question": "¿Que capa del modelo OSI es la encargada del enrutamiento entre redes distintas?",
+        "options": [
+            {"id":"a","text":"a) física","correct":false},
+            {"id":"b","text":"b) de red","correct":true},
+            {"id":"c","text":"c) de enlace","correct":false},
+            {"id":"d","text":"d) de transporte","correct":false},
+            {"id":"e","text":"e) de aplicacion","correct":false}
+        ]
+        },
+        {
+        "id": 152,
+        "type": "single",
+        "question": "¿Cuál es el estándar propuesto por la IEEE para las redes inalámbricas?",
+        "options": [
+            {"id":"a","text":"IEEE 802.3","correct":false},
+            {"id":"b","text":"IEEE 802.4","correct":false},
+            {"id":"c","text":"IEEE 802.11","correct":true},
+            {"id":"d","text":"IEEE 802.2","correct":false},
+            {"id":"e","text":"IEEE 802.5Q","correct":false}
+        ]
+        },
+        {
+        "id": 153,
+        "type": "single",
+        "question": "¿Cual es el estándar propuesto por la IEEE para las redes inalámbricas que operan en 2.4 GHZ?",
+        "options": [
+            {"id":"a","text":"IEEE 802.11b","correct":true},
+            {"id":"b","text":"IEEE 802.11a","correct":false},
+            {"id":"c","text":"IEEE 802.11","correct":false},
+            {"id":"d","text":"IEEE 802.11ac","correct":false}
+        ]
+        },
+        {
+        "id": 154,
+        "type": "single",
+        "question": "En la tecnología de acceso a internet xDSLx se logra el incremento de velocidad hasta 100 Mbps solamente con la implementación de FTTH.",
+        "options": [
+            {"id":"a","text":"Verdadero","correct":false},
+            {"id":"b","text":"Falso","correct":true}
+        ]
+        },
+        {
+        "id": 155,
+        "type": "single",
+        "question": "En la tecnología de acceso a internet ADSL (haciendo un cálculo estricto respecto del ancho de banda utilizado en Argentina) ¿Cuántos demoduladores son necesarios para recibir la información proveniente del canal Downstream en el ATU-R?",
+        "options": [
+            {"id":"a","text":"256","correct":false},
+            {"id":"b","text":"210","correct":true},
+            {"id":"c","text":"32","correct":false},
+            {"id":"d","text":"30","correct":false},
+            {"id":"e","text":"Ninguna respuesta es correcta","correct":false}
+        ]
+        }
+    ]
+    };
+
+    const questions = quizData.questions || [];
+    const state = { current:0, answers:Array(questions.length).fill(null), checked:Array(questions.length).fill(false), score:0 };
+
+    const $ = id => document.getElementById(id);
+
+    function init(){
+      $('total').textContent = questions.length;
+      renderIndex(); renderIndexOverlay();
+      goTo(0); updateScore();
+      setupMobileIndexButtons();
+    }
+
+    /* render índice principal (desktop) */
+    function renderIndex(){
+      const list = $('indexList'); list.innerHTML=''; const frag = document.createDocumentFragment();
+      questions.forEach((q,i)=>{
+        const btn = document.createElement('button');
+        btn.className='q-index-btn';
+        btn.textContent = i+1;
+        btn.title = q.question;
+        if(state.checked[i]){ const correct = evaluate(i,false); btn.classList.add(correct?'correct':'incorrect'); }
+        if(i===state.current) btn.classList.add('active');
+        btn.addEventListener('click', ()=>goTo(i));
+        frag.appendChild(btn);
+      });
+      list.appendChild(frag);
+      $('progressText').textContent = `${state.checked.filter(Boolean).length} / ${questions.length}`;
+    }
+
+    /* render índice para overlay (móvil) - reutiliza same botones pero en contenedor distinto */
+    function renderIndexOverlay(){
+      const list = $('indexListOverlay'); list.innerHTML=''; const frag = document.createDocumentFragment();
+      questions.forEach((q,i)=>{
+        const btn = document.createElement('button');
+        btn.className='q-index-btn';
+        btn.style.height='40px';
+        btn.style.marginBottom='6px';
+        btn.textContent = `${i+1} — ${q.question.length>60? q.question.slice(0,60)+'…': q.question}`;
+        btn.title = q.question;
+        if(state.checked[i]){ const correct = evaluate(i,false); btn.classList.add(correct?'correct':'incorrect'); }
+        btn.addEventListener('click', ()=>{ closeIndexOverlay(); goTo(i); });
+        frag.appendChild(btn);
+      });
+      list.appendChild(frag);
+    }
+
+    function renderQuestion(){
+      const q = questions[state.current];
+      $('qTitle').textContent = `${state.current+1}. ${q.question}`;
+      $('qType').textContent = q.type === 'multiple' ? 'Selección múltiple' : 'Respuesta única';
+      const area = $('qArea'); area.innerHTML = '';
+
+      if(q.image){
+        const img = document.createElement('img');
+        img.src = q.image;
+        img.className = 'question-image';
+        img.alt = 'imagen pregunta';
+        img.decoding = 'async';
+        img.loading = 'lazy'; // lazy-load en navegadores modernos
+        area.appendChild(img);
+      }
+
+      const opts = document.createElement('div'); opts.className='mt-3 d-grid gap-2';
+      
+      // Desordenar opciones aleatoriamente
+      const shuffledOptions = [...q.options].sort(() => Math.random() - 0.5);
+      
+      shuffledOptions.forEach(opt=>{
+        const id = `q${state.current}_${opt.id}`;
+        const wrap = document.createElement('label'); wrap.className='option'; wrap.setAttribute('data-opt', opt.id);
+        const input = document.createElement('input');
+        input.type = q.type === 'multiple' ? 'checkbox' : 'radio';
+        input.name = 'q' + state.current; input.value = opt.id; input.id = id;
+        const saved = state.answers[state.current];
+        if(saved){
+          if(Array.isArray(saved) && saved.includes(opt.id)) input.checked = true;
+          if(typeof saved === 'string' && saved === opt.id) input.checked = true;
+        }
+        const span = document.createElement('div'); span.className='label-text'; span.textContent = opt.text;
+        wrap.appendChild(input); wrap.appendChild(span); opts.appendChild(wrap);
+
+        wrap.addEventListener('click', ()=>{
+          if(q.type === 'multiple') input.checked = !input.checked; else input.checked = true;
+          saveAnswer();
+        });
+        input.addEventListener('change', saveAnswer);
+      });
+
+      area.appendChild(opts);
+      if(state.checked[state.current]) showFeedback(state.current);
+      updateStateText();
+    }
+
+    function saveAnswer(){
+      const q = questions[state.current];
+      const inputs = Array.from(document.querySelectorAll(`[name=q${state.current}]`));
+      if(q.type === 'multiple'){
+        const arr = inputs.filter(i=>i.checked).map(i=>i.value);
+        state.answers[state.current] = arr.length ? arr : null;
+      } else {
+        const sel = inputs.find(i=>i.checked);
+        state.answers[state.current] = sel ? sel.value : null;
+      }
+    }
+
+    function evaluate(index, apply=true){
+      const q = questions[index];
+      const user = state.answers[index];
+      const correct = q.options.filter(o=>o.correct).map(o=>o.id).sort();
+      let ok = false;
+      if(q.type === 'multiple'){
+        const u = Array.isArray(user)? user.slice().sort():[];
+        ok = arraysEqual(u, correct);
+      } else { ok = !!user && user === correct[0]; }
+      if(apply){ state.checked[index] = true; recomputeScore(); }
+      return ok;
+    }
+
+    function recomputeScore(){
+      let s=0;
+      for(let i=0;i<questions.length;i++){
+        const q=questions[i]; const user=state.answers[i]; const correct=q.options.filter(o=>o.correct).map(o=>o.id).sort();
+        if(q.type==='multiple'){ const u=Array.isArray(user)? user.slice().sort():[]; if(u.length && arraysEqual(u,correct)) s++; }
+        else { if(user && user===correct[0]) s++; }
+      }
+      state.score=s; updateScore();
+    }
+
+    function arraysEqual(a,b){ if(a.length!==b.length) return false; for(let i=0;i<a.length;i++) if(a[i]!==b[i]) return false; return true; }
+
+    function showFeedback(index){
+      const q = questions[index]; const container = document.querySelector('#qArea');
+      const optionEls = container.querySelectorAll('.option');
+      optionEls.forEach(el=> el.classList.remove('correct','incorrect'));
+      const correctIds = q.options.filter(o=>o.correct).map(o=>o.id);
+      optionEls.forEach(el=>{ const id = el.getAttribute('data-opt'); if(correctIds.includes(id)) el.classList.add('correct'); });
+      const user = state.answers[index];
+      if(Array.isArray(user)){ user.forEach(uid=>{ if(!correctIds.includes(uid)){ const el = container.querySelector(`.option[data-opt='${uid}']`); if(el) el.classList.add('incorrect'); } }); }
+      else if(typeof user==='string'){ if(!correctIds.includes(user)){ const el = container.querySelector(`.option[data-opt='${user}']`); if(el) el.classList.add('incorrect'); } }
+      renderIndex(); renderIndexOverlay();
+    }
+
+    function goTo(i){ if(i<0) i=0; if(i>=questions.length) i=questions.length-1; state.current=i; renderIndex(); renderQuestion(); }
+
+    document.getElementById('prevBtn').addEventListener('click', ()=>goTo(state.current-1));
+    document.getElementById('nextBtn').addEventListener('click', ()=>goTo(state.current+1));
+    document.getElementById('checkBtn').addEventListener('click', ()=>checkCurrent());
+    document.addEventListener('keydown', (e)=>{ if(e.key === 'Enter') checkCurrent(); });
+
+    function checkCurrent(){
+      saveAnswer();
+      const user = state.answers[state.current];
+      if(!user || (Array.isArray(user)&& user.length===0)){ flash('Selecciona una opción antes de comprobar', 'warning'); return; }
+      const ok = evaluate(state.current, true);
+      showFeedback(state.current);
+      flash(ok? '¡Correcto!' : 'Incorrecto', ok? 'success' : 'error');
+    }
+
+    function flash(text, type='info'){
+      const d=document.createElement('div'); 
+      d.textContent=text; 
+      d.style.position='fixed'; 
+      d.style.left='50%'; 
+      d.style.transform='translateX(-50%)'; 
+      d.style.bottom='18px'; 
+      d.style.padding='12px 20px'; 
+      d.style.borderRadius='8px'; 
+      d.style.zIndex=9999; 
+      d.style.fontWeight=700;
+      d.style.fontSize='1rem';
+      d.style.boxShadow='0 8px 24px rgba(0,0,0,0.5)';
+      
+      if(type === 'success'){
+        d.style.background='linear-gradient(135deg, rgba(34,197,94,0.95), rgba(22,163,74,0.95))';
+        d.style.border='2px solid rgba(34,197,94,0.6)';
+        d.style.color='#fff';
+      } else if(type === 'error'){
+        d.style.background='linear-gradient(135deg, rgba(239,68,68,0.95), rgba(220,38,38,0.95))';
+        d.style.border='2px solid rgba(239,68,68,0.6)';
+        d.style.color='#fff';
+      } else if(type === 'warning'){
+        d.style.background='linear-gradient(135deg, rgba(251,191,36,0.95), rgba(245,158,11,0.95))';
+        d.style.border='2px solid rgba(251,191,36,0.6)';
+        d.style.color='#000';
+      } else {
+        d.style.background='rgba(255,255,255,0.1)'; 
+        d.style.border='1px solid var(--border)';
+        d.style.color='#e6eef6';
+      }
+      
+      document.body.appendChild(d);
+      setTimeout(()=>{ d.style.transition='opacity .3s'; d.style.opacity=0; },1200); 
+      setTimeout(()=>d.remove(),1800);
+    }
+
+    function updateScore(){ $('score').textContent=state.score; $('total').textContent=questions.length; $('progressText').textContent = `${state.checked.filter(Boolean).length} / ${questions.length}`; updateStateText(); }
+
+    function updateStateText(){ $('qState').textContent = state.checked[state.current] ? (evaluate(state.current,false)? 'Respondida - correcta':'Respondida - incorrecta') : 'Sin responder'; }
+
+    /* ---- Mobile index overlay controls ---- */
+    function setupMobileIndexButtons(){
+      const openBtn = $('openIndexBtn'), closeBtn = $('closeIndexBtn'), overlay = $('indexOverlay');
+      if(!openBtn) return;
+      openBtn.addEventListener('click', openIndexOverlay);
+      closeBtn.addEventListener('click', closeIndexOverlay);
+      overlay.addEventListener('click', (e)=>{ if(e.target === overlay) closeIndexOverlay(); });
+      document.addEventListener('keydown', (e)=>{ 
+        if(e.key === 'Escape') {
+          closeIndexOverlay(); 
+          closeSummary();
+        }
+      });
+    }
+    function openIndexOverlay(){ const o=$('indexOverlay'); o.classList.add('open'); o.setAttribute('aria-hidden','false'); $('openIndexBtn').setAttribute('aria-expanded','true'); }
+    function closeIndexOverlay(){ const o=$('indexOverlay'); o.classList.remove('open'); o.setAttribute('aria-hidden','true'); $('openIndexBtn').setAttribute('aria-expanded','false'); }
+
+    /* ---- Summary Modal ---- */
+    function showSummary(){
+      const answered = state.checked.filter(Boolean).length;
+      let correct = 0, incorrect = 0;
+      
+      for(let i=0; i<questions.length; i++){
+        if(state.checked[i]){
+          if(evaluate(i, false)) correct++;
+          else incorrect++;
+        }
+      }
+      
+      const unanswered = questions.length - answered;
+      const percentage = questions.length > 0 ? Math.round((correct / questions.length) * 100) : 0;
+      
+      $('statCorrect').textContent = correct;
+      $('statIncorrect').textContent = incorrect;
+      $('statUnanswered').textContent = unanswered;
+      $('statTotal').textContent = questions.length;
+      
+      const scoreEl = $('summaryScore');
+      scoreEl.textContent = percentage + '%';
+      scoreEl.className = 'summary-score';
+      if(percentage >= 90) scoreEl.classList.add('excellent');
+      else if(percentage >= 70) scoreEl.classList.add('good');
+      else if(percentage >= 50) scoreEl.classList.add('fair');
+      else scoreEl.classList.add('poor');
+      
+      $('summaryModal').classList.add('show');
+    }
+
+    function closeSummary(){
+      $('summaryModal').classList.remove('show');
+    }
+
+    function restartQuiz(){
+      if(!confirm('¿Estás seguro de reiniciar el quiz? Se perderá todo el progreso.')) return;
+      state.answers = Array(questions.length).fill(null);
+      state.checked = Array(questions.length).fill(false);
+      state.score = 0;
+      state.current = 0;
+      closeSummary();
+      renderIndex();
+      renderIndexOverlay();
+      renderQuestion();
+      updateScore();
+    }
+
+    function reviewIncorrect(){
+      closeSummary();
+      for(let i=0; i<questions.length; i++){
+        if(state.checked[i] && !evaluate(i, false)){
+          goTo(i);
+          return;
+        }
+      }
+      flash('No hay preguntas incorrectas para repasar');
+    }
+
+    $('showSummaryBtn').addEventListener('click', showSummary);
+    $('mobileSummaryBtn').addEventListener('click', showSummary);
+    $('closeSummary').addEventListener('click', closeSummary);
+    $('restartQuiz').addEventListener('click', restartQuiz);
+    $('reviewIncorrect').addEventListener('click', reviewIncorrect);
+    $('summaryModal').addEventListener('click', (e)=>{ if(e.target === $('summaryModal')) closeSummary(); });
+
+    // init
+    init();
+  </script>
+</body>
+</html>
