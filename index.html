@@ -809,11 +809,11 @@
         },
         {
         "id": 42,
-        "type": "multiple",
+        "type": "single",
         "question": "Indique cuáles son los niveles de OSI involucrados en la última milla de la tecnología xDSLx:",
         "options": [
             {"id":"a","text":"Nivel 1","correct":true},
-            {"id":"b","text":"Nivel 2","correct":true},
+            {"id":"b","text":"Nivel 2","correct":false},
             {"id":"c","text":"Nivel 3","correct":false},
             {"id":"d","text":"Todas son correctas","correct":false}
         ]
@@ -838,7 +838,7 @@
         "options": [
             {"id":"a","text":"Uno por cada canal DMT Upstream","correct":true},
             {"id":"b","text":"Dos","correct":false},
-            {"id":"c","text":"Uno por cada canal DMT Downstream","correct":true},
+            {"id":"c","text":"Uno por cada canal DMT Downstream","correct":false},
             {"id":"d","text":"Uno","correct":false}
         ]
         },
@@ -1204,8 +1204,8 @@
         "type": "single",
         "question": "Un Modem Dial Up trabaja sobre redes analógicas, por lo tanto, debe modular la señal de banda base utilizando la técnica de modulación analógica",
         "options": [
-            {"id":"a","text":"Verdadero","correct":true},
-            {"id":"b","text":"Falso","correct":false}
+            {"id":"a","text":"Verdadero","correct":false},
+            {"id":"b","text":"Falso","correct":true}
         ]
         },
         {
@@ -1279,9 +1279,9 @@
         "type": "single",
         "question": "En el modelo OSI las capas se dividen en:",
         "options": [
-            {"id":"a","text":"Servicios de transporte capas 1, 2, 3 y 4, Servicios de soporte al usuario capas 5, 6, 7","correct":false},
+            {"id":"a","text":"Servicios de transporte capas 1, 2, 3 y 4, Servicios de soporte al usuario capas 5, 6, 7","correct":true},
             {"id":"b","text":"Capas físicas, capas 1, 2 y 3, capa de control capa 4 y capas de aplicación 5, 6 y 7","correct":false},
-            {"id":"c","text":"Servicios de red, capas 1, 2 y 3, servicio de control capas 4 y 5 y servicios de usuario capas 6 y 7","correct":true}
+            {"id":"c","text":"Servicios de red, capas 1, 2 y 3, servicio de control capas 4 y 5 y servicios de usuario capas 6 y 7","correct":false}
         ]
         },
         {
@@ -1349,14 +1349,14 @@
         },
         {
         "id": 91,
-        "type": "single",
-        "question": "Los códigos de redundancia cíclica CRC:",
+        "type": "multiple",
+        "question": "Los códigos de redundancia cíclica CRC (Si fuera una sola es la C):",
         "options": [
             {"id":"a","text":"a. No tienen buena capacidad de detección de errores.","correct":false},
             {"id":"b","text":"b. Su utilización lleva a incrementar de manera exponencial la cantidad de bits de redundancia.","correct":false},
-            {"id":"c","text":"c. Pueden ser implementados en hardware con configuraciones económicas y simples.","correct":true},
+            {"id":"c","text":"c. Pueden ser implementados en hardware con configuraciones económicas y simples. * ","correct":true},
             {"id":"d","text":"d. Su utilidad es popular solo en redes de baja velocidad.","correct":false},
-            {"id":"e","text":"e. Pueden ser aplicados a mensajes de longitud arbitraria.","correct":false}
+            {"id":"e","text":"e. Pueden ser aplicados a mensajes de longitud arbitraria.","correct":true}
         ]
         },
         {
@@ -1761,8 +1761,8 @@
         "type": "single",
         "question": "La transmisión a través de celdas ATM forma parte del tipo de transmisión que se utiliza en la ultima milla en la tecnología de acceso a internet ADSL:",
         "options": [
-            {"id":"a","text":"Verdadero","correct":false},
-            {"id":"b","text":"Falso","correct":true}
+            {"id":"a","text":"Verdadero","correct":true},
+            {"id":"b","text":"Falso","correct":false}
         ]
         },
         {
@@ -1848,8 +1848,8 @@
         "type": "single",
         "question": "La transmisión de datos físicamente en el modelo OSI se realiza:",
         "options": [
-            {"id":"a","text":"En forma vertical y en forma horizontal","correct":true},
-            {"id":"b","text":"Horizontalmente","correct":false},
+            {"id":"a","text":"En forma vertical y en forma horizontal","correct":false},
+            {"id":"b","text":"Horizontalmente","correct":true},
             {"id":"c","text":"Depende de lo que se transmita","correct":false},
             {"id":"d","text":"Verticalmente","correct":false}
         ]
@@ -1981,8 +1981,8 @@
         "type": "single",
         "question": "¿Cuál es el espectro de frecuencia que utiliza Dial Up?",
         "options": [
-            {"id":"a","text":"Entre 600 y 3000KHz.","correct":false},
-            {"id":"b","text":"Entre 300 y 3300KHz","correct":true},
+            {"id":"a","text":"Entre 600 y 3000KHz.","correct":true},
+            {"id":"b","text":"Entre 300 y 3300KHz","correct":false},
             {"id":"c","text":"Entre 0 y 3300KHz","correct":false}
         ]
         },
@@ -2053,6 +2053,16 @@
             {"id":"c","text":"32","correct":false},
             {"id":"d","text":"30","correct":false},
             {"id":"e","text":"Ninguna respuesta es correcta","correct":false}
+        ]
+        },
+        {
+        "id": 156,
+        "type": "single",
+        "question": "La certificación NEXT de un cable consiste en:",
+        "options": [
+            {"id":"a","text":"a. Medir el tiempo de propagación de la señal","correct":false},
+            {"id":"b","text":"b. Medir la diferencia de retardo entre los pares de cables de transmisión","correct":false},
+            {"id":"c","text":"c. Medir la interferencia producida por la paradiafonía en el extremo más cercano donde se inyecta la señal","correct":true}
         ]
         }
     ]
